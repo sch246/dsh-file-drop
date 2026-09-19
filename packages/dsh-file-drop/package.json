@@ -13,8 +13,8 @@
   "peerDependencies": { "@deepseek-ai/cordis": ">=4.0.0-rc <5" },
   "devDependencies": {
     "@deepseek-ai/cordis": "^4.0.0-rc",
-    "@deepseek-ai/dsh-client-ui-conversation": "0.1.2-alpha.2",
-    "@deepseek-ai/dsh-client-ui-renderer": "0.1.2-alpha.2"
+    "@deepseek-ai/dsh-client-ui-conversation": ">=0.1.6-alpha.2 <0.2.0",
+    "@deepseek-ai/dsh-client-ui-renderer": ">=0.1.6-alpha.2 <0.2.0"
   },
   "dependencies": { "react": "^18.3.1", "react-dom": "^18.3.1" }
 }

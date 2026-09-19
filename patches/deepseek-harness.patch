@@ -1,53 +1,216 @@
+diff --git a/.agents/notes/implemented/architecture/2026-09-19-optional-conversation-file-drop.i18n.yaml b/.agents/notes/implemented/architecture/2026-09-19-optional-conversation-file-drop.i18n.yaml
+new file mode 100644
+index 0000000000..ead7dda365
+--- /dev/null
++++ b/.agents/notes/implemented/architecture/2026-09-19-optional-conversation-file-drop.i18n.yaml
+@@ -0,0 +1,6 @@
++# Bilingual-pair consistency record (docs/i18n/README.md): the git blob hash of each
++# side as of the last confirmed-consistent state. Both languages carry equal authority;
++# after editing either side, bring the other along and re-record with:
++#   pnpm run verify-translation-pairing --write .agents/notes/implemented/architecture/2026-09-19-optional-conversation-file-drop.md
++2026-09-19-optional-conversation-file-drop.md: d1c36c3d9120de176575003c23c0920cca1e5074
++2026-09-19-optional-conversation-file-drop.zh.md: b82f5020246c5c139d0848c2a7b312f6c5d8d6d6
+diff --git a/.agents/notes/implemented/architecture/2026-09-19-optional-conversation-file-drop.md b/.agents/notes/implemented/architecture/2026-09-19-optional-conversation-file-drop.md
+new file mode 100644
+index 0000000000..d1c36c3d91
+--- /dev/null
++++ b/.agents/notes/implemented/architecture/2026-09-19-optional-conversation-file-drop.md
+@@ -0,0 +1,25 @@
++# Agent Note: Optional Conversation file-drop adapter
++
++Status: implemented
++
++English | [中文](2026-09-19-optional-conversation-file-drop.zh.md)
++
++## Problem
++
++Attachment views that each listen on the document can receive the same native file batch and claim drops intended for another visible region. Attachment presentation cannot decide whether Chat or an independently installed file manager owns that destination.
++
++## Decision
++
++Conversation declares the optional `conversation.input.fileDrop` seat independently of its attachment rail. Each Conversation content occurrence supplies its own mounted element id. InputBar owns current admission, localized invitation text, and the existing file intake callback; an adapter owns native routing and hover presentation. Generic-file uploads and image validation retain their existing Conversation owners.
++
++The attachment renderer owns the mixed draft rail and original-image preview, with no native drag listeners or drop overlay. Removing the optional adapter leaves ordinary picker and paste intake available.
++
++## Alternatives considered
++
++**Retain document listeners in attachment views.** This permits duplicate intake and gives attachment presentation control over unrelated destinations.
++
++**Import a routing provider into Conversation.** This makes an optional browser interaction a required composer dependency and couples its lifetime to ordinary input.
++
++## Consequences
++
++The Host carries only a typed optional seat and an occurrence-local element identity. Compositions requiring drag intake install an adapter; without one, attachment presentation does not consume native drops. Focused InputBar tests retain validation and blocked-intake assertions at the drop seat, while attachment tests establish that the rail does not intercept native drags. Assembled browser verification belongs to the composition that installs the optional routing provider.
+diff --git a/.agents/notes/implemented/architecture/2026-09-19-optional-conversation-file-drop.zh.md b/.agents/notes/implemented/architecture/2026-09-19-optional-conversation-file-drop.zh.md
+new file mode 100644
+index 0000000000..b82f502024
+--- /dev/null
++++ b/.agents/notes/implemented/architecture/2026-09-19-optional-conversation-file-drop.zh.md
+@@ -0,0 +1,25 @@
++# Agent Note: 可选的 Conversation 文件拖放适配器
++
++Status: implemented
++
++[English](2026-09-19-optional-conversation-file-drop.md) | 中文
++
++## 问题
++
++各自监听 document 的附件视图可能接收同一批原生文件，并接管原本指向其他可见区域的拖放。附件展示无法决定目标属于 Chat 还是独立安装的文件管理器。
++
++## 决策
++
++Conversation 声明独立于附件栏的可选 `conversation.input.fileDrop` slot。每个 Conversation 正文实例提供自己已挂载元素的 id。InputBar 负责当前接收策略、本地化提示文字和现有文件接收回调；适配器负责原生拖放路由与悬停展示。通用文件上传与图片校验仍由现有的 Conversation 模块负责。
++
++附件渲染器负责混合草稿附件栏与原图预览，不持有原生拖放监听器或拖放遮罩。移除可选适配器后，普通文件选择器和粘贴入口仍然可用。
++
++## 考虑过的替代方案
++
++**保留附件视图的 document 监听器。** 这会允许重复接收，并让附件展示控制无关目标。
++
++**在 Conversation 中导入路由提供方。** 这会让可选的浏览器交互成为 composer 的必需依赖，并将其生命周期与普通输入耦合。
++
++## 影响
++
++Host 只提供类型化的可选 slot 与实例局部的元素标识。需要拖放入口的组合安装适配器；没有适配器时，附件展示不消费原生拖放。定向 InputBar 测试在拖放 slot 保留校验与禁止接收断言，附件测试则确认附件栏不拦截原生拖放。组装后的浏览器验证属于安装可选路由提供方的组合。
+diff --git a/docs/subsystems/conversation.i18n.yaml b/docs/subsystems/conversation.i18n.yaml
+index e226ceae53..4bea9fa8d3 100644
+--- a/docs/subsystems/conversation.i18n.yaml
++++ b/docs/subsystems/conversation.i18n.yaml
+@@ -2,5 +2,5 @@
+ # side as of the last confirmed-consistent state. Both languages carry equal authority;
+ # after editing either side, bring the other along and re-record with:
+ #   pnpm run verify-translation-pairing --write docs/subsystems/conversation.md
+-conversation.md: 61e76e1b057be7b47150bd623b3e04400b50e394
+-conversation.zh.md: 5b54625fcfe9ac451e79a42c387a5cf0836ee39a
++conversation.md: 18a1807b61a443c93b2e2d35f2026814bdd8306c
++conversation.zh.md: 03e2474a285cdb8caab189753c48aa0e17d67246
+diff --git a/docs/subsystems/conversation.md b/docs/subsystems/conversation.md
+index 61e76e1b05..18a1807b61 100644
+--- a/docs/subsystems/conversation.md
++++ b/docs/subsystems/conversation.md
+@@ -8,6 +8,8 @@ This page defines the data model and the extension path for a business-owned Con
+ 
+ ## Data model and ownership
+ 
++The optional `conversation.input.fileDrop` seat receives `ComposerFileDropOwnerProps`: an occurrence-local `dropRegionId`, current `canAcceptDrop`, validated `onAddFiles` callback, and localized `labels`. Its adapter owns native file routing and hover presentation. `conversation.input.attachments` independently receives draft attachments, upload states, removal, and retry callbacks; it owns no drag intake. The [package reference](../../packages/client/ui-conversation/README.md#shell-and-standard-props) describes composition and absent-adapter behavior.
++
+ The Session Controller owns the contiguous loaded logical-event window. Each `SessionEventLikeEntry` is either `{ type: 'event', event: SessionEvent }` for one durable event or `{ type: 'transient', event: AssistantLiveChunkEvent }` for one Client-only `assistant/live-chunk` presentation. Both inner events expose `type`, `seq`, `time`, and `data`. `ui-conversation` passes these entries to the assembler without opening a second history stream. One `ConversationNodeAssembler` per Session applies every registered Definition and publishes an independent source for each registered view target.
+ 
+ | Concept | Owner and purpose |
+diff --git a/docs/subsystems/conversation.zh.md b/docs/subsystems/conversation.zh.md
+index 5b54625fcf..03e2474a28 100644
+--- a/docs/subsystems/conversation.zh.md
++++ b/docs/subsystems/conversation.zh.md
+@@ -8,6 +8,8 @@ Conversation 是 Client `SessionEventLikeEntry` window 与浏览器 view 之间
+ 
+ ## 数据模型与所有权
+ 
++可选的 `conversation.input.fileDrop` slot 接收 `ComposerFileDropOwnerProps`：实例局部的 `dropRegionId`、当前 `canAcceptDrop`、经过校验的 `onAddFiles` 回调和本地化 `labels`。适配器负责原生文件路由与悬停展示。`conversation.input.attachments` 独立接收草稿附件、上传状态、移除和重试回调，不负责拖放入口。[包参考](../../packages/client/ui-conversation/README.zh.md#shell-and-standard-props) 说明组合方式和适配器缺席时的行为。
++
+ Session Controller 拥有连续的已加载逻辑 event window。每个 `SessionEventLikeEntry` 要么是表示一个持久事件的 `{ type: 'event', event: SessionEvent }`，要么是表示一个 Client-only `assistant/live-chunk` 呈现的 `{ type: 'transient', event: AssistantLiveChunkEvent }`；两种内部 event 都公开 `type`、`seq`、`time` 与 `data`。`ui-conversation` 把这些 entry 直接交给 assembler，不另开 history stream。每个 Session 对应一个 `ConversationNodeAssembler`，它应用所有已注册 Definition，并为每个已注册 view target 发布独立 source。
+ 
+ | 概念 | Owner 与用途 |
+diff --git a/docs/subsystems/slots.i18n.yaml b/docs/subsystems/slots.i18n.yaml
+index 3851d2aeea..5538b8464b 100644
+--- a/docs/subsystems/slots.i18n.yaml
++++ b/docs/subsystems/slots.i18n.yaml
+@@ -2,5 +2,5 @@
+ # side as of the last confirmed-consistent state. Both languages carry equal authority;
+ # after editing either side, bring the other along and re-record with:
+ #   pnpm run verify-translation-pairing --write docs/subsystems/slots.md
+-slots.md: a9f0ee6ab2ef37065ab965a7989f5989350bca8b
+-slots.zh.md: da6a38eab6aac1c2670b131fa49a832ce41f711e
++slots.md: c6527c045226d314faf87008b5baf4476a5d13f5
++slots.zh.md: 023c795daafe42d8158dbf407813009b23089a02
+diff --git a/docs/subsystems/slots.md b/docs/subsystems/slots.md
+index a9f0ee6ab2..c6527c0452 100644
+--- a/docs/subsystems/slots.md
++++ b/docs/subsystems/slots.md
+@@ -155,6 +155,7 @@ root
+ │     │  └─ conversation.plan-review.actions
+ │     ├─ conversation.composer.bar
+ │     │  ├─ conversation.input.attachments
++│     │  ├─ conversation.input.fileDrop
+ │     │  ├─ conversation.input.permission
+ │     │  ├─ conversation.input.plan
+ │     │  └─ conversation.input.model
+diff --git a/docs/subsystems/slots.zh.md b/docs/subsystems/slots.zh.md
+index da6a38eab6..023c795daa 100644
+--- a/docs/subsystems/slots.zh.md
++++ b/docs/subsystems/slots.zh.md
+@@ -155,6 +155,7 @@ root
+ │     │  └─ conversation.plan-review.actions
+ │     ├─ conversation.composer.bar
+ │     │  ├─ conversation.input.attachments
++│     │  ├─ conversation.input.fileDrop
+ │     │  ├─ conversation.input.permission
+ │     │  ├─ conversation.input.plan
+ │     │  └─ conversation.input.model
+diff --git a/packages/client/ui-attachment/README.i18n.yaml b/packages/client/ui-attachment/README.i18n.yaml
+index 5ce716a2ae..275f5caa09 100644
+--- a/packages/client/ui-attachment/README.i18n.yaml
++++ b/packages/client/ui-attachment/README.i18n.yaml
+@@ -2,5 +2,5 @@
+ # side as of the last confirmed-consistent state. Both languages carry equal authority;
+ # after editing either side, bring the other along and re-record with:
+ #   pnpm run verify-translation-pairing --write packages/client/ui-attachment/README.md
+-README.md: 0765068c73c8ca3cf79b8b23a54629669625ca2e
+-README.zh.md: 5976acfda5b605dd85ba3d43e18a83af4d9d58e0
++README.md: fa4e87d7ddc0e2b86c63b3d8a201d7a39f35f03a
++README.zh.md: a77df77f995b85251fecc4394109eeac1a6feb21
+diff --git a/packages/client/ui-attachment/README.md b/packages/client/ui-attachment/README.md
+index 0765068c73..fa4e87d7dd 100644
 --- a/packages/client/ui-attachment/README.md
 +++ b/packages/client/ui-attachment/README.md
 @@ -1,5 +1,5 @@
  ---
--description: "Attachment presentation for the conversation UI: draft-image rail, document drop target, history-image gallery, and original-image lightbox; for users and maintainers of the Web attachment experience."
-+description: "Attachment presentation for the conversation UI: draft-image rail, history-image gallery, and original-image lightbox; for users and maintainers of the Web attachment experience."
+-description: "Attachment presentation for the conversation UI: mixed draft-attachment rail, document drop target, history-image gallery, and original-image lightbox; for users and maintainers of the Web attachment experience."
++description: "Attachment presentation for the conversation UI: mixed draft-attachment rail, history-image gallery, and original-image lightbox; for users and maintainers of the Web attachment experience."
  kind: "package-reference"
  ---
  
-@@ -9,7 +9,7 @@
+@@ -9,7 +9,7 @@ English | [中文](README.zh.md)
  
  ## Summary
  
--This package renders everything the conversation UI shows about attachments: pending draft images under the composer, a full-viewport drop invitation, durable images in Chat and Trajectory, and a lightbox for the original image. It is a pure presentation layer — attachment data, image loading, and callbacks come from the conversation package through declared slots. Choose it for the DeepSeek Chat-style image experience; non-image files have no surface here.
-+This package renders everything the conversation UI shows about attachments: pending draft images under the composer, durable images in Chat and Trajectory, and a lightbox for the original image. It is a pure presentation layer — attachment data, image loading, and callbacks come from the conversation package through declared slots. Choose it for the DeepSeek Chat-style image experience; non-image files have no surface here.
+-This package renders everything the conversation UI shows about attachments: one ordered draft rail under the composer, a full-viewport drop invitation, durable images in Chat, Trajectory, and Tool results, and a lightbox for the original image. Attachment data, upload state, image loading, and callbacks come from the declared slot owners. Choose it for the DeepSeek Chat-style attachment experience.
++This package renders everything the conversation UI shows about attachments: one ordered draft rail under the composer, durable images in Chat, Trajectory, and Tool results, and a lightbox for the original image. Attachment data, upload state, image loading, and callbacks come from the declared slot owners. Choose it for the DeepSeek Chat-style attachment experience.
  
  ## Table of Contents
  
-@@ -25,7 +25,7 @@
+@@ -25,7 +25,7 @@ This package renders everything the conversation UI shows about attachments: one
  <a id="use-this-package"></a>
  ## Use this package
  
--Mount this plugin alongside [`ui-conversation`](../ui-conversation/README.md); it waits for the conversation package's slot declarations and registers its surfaces into them. Users then see the draft-image rail with per-image remove and click-to-open, the drop overlay with its limits line, message images sized by count, and the Escape/mask/close lightbox.
-+Mount this plugin alongside [`ui-conversation`](../ui-conversation/README.md); it waits for the conversation package's slot declarations and registers its surfaces into them. Users then see the draft-image rail with per-image remove and click-to-open, message images sized by count, and the Escape/mask/close lightbox.
+-Mount this plugin alongside [`ui-conversation`](../ui-conversation/README.md) and [`ui-tool`](../ui-tool/README.md) when tool results need an image gallery. It waits for their slot declarations and registers its components into them. Users then see the mixed draft-attachment rail, DeepSeek Web file cards with upload controls, the drop overlay with its limits line, message images sized by count, the tool card's gallery, and the Escape/mask/close lightbox.
++Mount this plugin alongside [`ui-conversation`](../ui-conversation/README.md) and [`ui-tool`](../ui-tool/README.md) when tool results need an image gallery. It waits for their slot declarations and registers its components into them. Users then see the mixed draft-attachment rail, DeepSeek Web file cards with upload controls, message images sized by count, the tool card's gallery, and the Escape/mask/close lightbox.
  
- ### Draft images
+ ### Draft attachments
  
-@@ -35,9 +35,7 @@
+@@ -37,10 +37,6 @@ In Chat, one user message presents files and images in a right-aligned wrapping
  
- A message's lone image renders at 240px on its longer edge (aspect clamped to [0.25, 4], never upscaled); images among several render as fixed 64px squares. A loaded image opens the document-level lightbox on click; a failed load shows a retry control instead. The lightbox closes on Escape, a mask press, or its close control, and restores focus to its opener.
+ Trajectory attachment rows request 48px square thumbnails that contain the complete image without cropping. Loading and retry icons keep the same box, with localized tooltips and accessible names; the image opens the same lightbox. A slot owner may supply a presentation-only image label for the thumbnail and lightbox without changing the durable reference or the cache lookup.
  
 -### Drop overlay
 -
 -While a file drag is over the page, the full-viewport overlay announces the drop: illustration, title, and a limits line when drops are accepted. The overlay only shows state — the owner's document-level listeners decide accept or reject.
-+Native file-drop routing and its invitation belong to the optional [file-drop plugin](https://github.com/sch246/dsh-file-drop). This renderer owns no native drag listeners.
- 
+-
  -----
  
-@@ -47,16 +45,15 @@
+ <a id="understand-the-implementation"></a>
+@@ -49,17 +45,15 @@ While a file drag is over the page, the full-viewport overlay announces the drop
  <details>
  <summary>Implementation internals — click to expand</summary>
  
--The plugin waits for `conversation.input.attachments`, `conversation.message.images`, and `conversation.trajectory.images` through `ctx.slots.inject`. It then registers the composer rail, document drop target, shared history gallery for Chat and Trajectory, and original-image lightbox. The presentation components are pure props: the conversation slot owner supplies attachment data, image loading, callbacks, and the locale translator; the package entry exports no components.
-+The plugin waits for `conversation.input.attachments`, `conversation.message.images`, and `conversation.trajectory.images` through `ctx.slots.inject`. It then registers the composer rail, shared history gallery for Chat and Trajectory, and original-image lightbox. The presentation components are pure props: the conversation slot owner supplies attachment data, image loading, callbacks and the locale translator; the package entry exports no components.
+-The plugin waits for `conversation.input.attachments`, `conversation.message.images`, `conversation.trajectory.images`, and `tool.call.images` through `ctx.slots.inject`. It then registers the composer rail, document drop target, shared history gallery for Chat, Trajectory, and Tool results, and original-image lightbox. The presentation components are driven entirely by props: the slot owner supplies attachment data, image loading, callbacks, and the locale translator; the package entry exports no components.
++The plugin waits for `conversation.input.attachments`, `conversation.message.images`, `conversation.trajectory.images`, and `tool.call.images` through `ctx.slots.inject`. It then registers the composer rail, shared history gallery for Chat, Trajectory, and Tool results, and original-image lightbox. The presentation components are driven entirely by props: the slot owner supplies attachment data, image loading, callbacks, and the locale translator; the package entry exports no components.
  
  | File | Role |
  |---|---|
--| [`src/client/ComposerAttachments.tsx`](src/client/ComposerAttachments.tsx) | Draft-image rail + drop overlay assembly |
-+| [`src/client/ComposerAttachments.tsx`](src/client/ComposerAttachments.tsx) | Draft-image rail + preview assembly |
- | [`src/AttachmentRail.tsx`](src/AttachmentRail.tsx) | Scrolling thumbnail rail, wheel translation, edge arrows |
+-| [`src/client/ComposerAttachments.tsx`](src/client/ComposerAttachments.tsx) | Ordered image/file rail + drop overlay assembly |
+-| [`src/client/drop-events.ts`](src/client/drop-events.ts) | Document drag-and-drop listeners installed by each mounted attachment view's effect |
++| [`src/client/ComposerAttachments.tsx`](src/client/ComposerAttachments.tsx) | Ordered image/file rail and original-image preview |
+ | [`src/AttachmentRail.tsx`](src/AttachmentRail.tsx) | Horizontal attachment overflow, wheel translation, edge arrows |
  | [`src/client/MessageImages.tsx`](src/client/MessageImages.tsx) | Per-message gallery + lightbox assembly |
  | [`src/MessageImage.tsx`](src/MessageImage.tsx) | Single image sizing, load/retry, click-to-open; local submission-echo previews render their object URL directly |
  | [`src/ImageLightbox.tsx`](src/ImageLightbox.tsx) | Document-level modal preview over the shared mask |
@@ -55,63 +218,69 @@
  
  </details>
  
+diff --git a/packages/client/ui-attachment/README.zh.md b/packages/client/ui-attachment/README.zh.md
+index 5976acfda5..a77df77f99 100644
 --- a/packages/client/ui-attachment/README.zh.md
 +++ b/packages/client/ui-attachment/README.zh.md
 @@ -1,5 +1,5 @@
  ---
--description: "对话 UI 的附件呈现：草稿图片栏、文档拖放目标、历史图片画廊与原图灯箱；供 Web 附件体验的用户与维护者阅读。"
-+description: "对话 UI 的附件呈现：草稿图片栏、历史图片画廊与原图灯箱；供 Web 附件体验的用户与维护者阅读。"
+-description: "对话 UI 的附件呈现：混合草稿附件栏、文档拖放目标、历史图片画廊与原图灯箱；供 Web 附件体验的用户与维护者阅读。"
++description: "对话 UI 的附件呈现：混合草稿附件栏、历史图片画廊与原图灯箱；供 Web 附件体验的用户与维护者阅读。"
  kind: "package-reference"
  ---
  
-@@ -9,7 +9,7 @@
+@@ -9,7 +9,7 @@ kind: "package-reference"
  
  ## 概述
  
--本包渲染对话 UI 中与附件相关的一切：composer 下的待发送草稿图片、全视口拖放邀请层、Chat 与 Trajectory 中的持久图片，以及查看原图的灯箱。它是纯呈现层——附件数据、图片加载与回调都经声明槽位来自 conversation 包。需要 DeepSeek Chat 风格的图片体验时选择它；非图片文件在此没有任何表面。
-+本包渲染对话 UI 中与附件相关的一切：composer 下的待发送草稿图片、Chat 与 Trajectory 中的持久图片，以及查看原图的灯箱。它是纯呈现层——附件数据、图片加载与回调都经声明槽位来自 conversation 包。需要 DeepSeek Chat 风格的图片体验时选择它；非图片文件在此没有任何表面。
+-本包渲染对话 UI 中与附件相关的一切：composer 下的一条有序草稿附件栏、全视口拖放提示层、Chat、Trajectory 与工具结果中的长期保留的图片，以及查看原图的灯箱。附件数据、上传状态、图片加载与回调来自声明这些 slot 的持有方。需要 DeepSeek Chat 风格的附件体验时选择它。
++本包渲染对话 UI 中与附件相关的一切：composer 下的一条有序草稿附件栏、Chat、Trajectory 与工具结果中的长期保留的图片，以及查看原图的灯箱。附件数据、上传状态、图片加载与回调来自声明这些 slot 的持有方。需要 DeepSeek Chat 风格的附件体验时选择它。
  
  ## 目录
  
-@@ -25,7 +25,7 @@
+@@ -25,7 +25,7 @@ kind: "package-reference"
  <a id="use-this-package"></a>
  ## 使用本包
  
--与 [`ui-conversation`](../ui-conversation/README.zh.md) 一起挂载本插件；它等待 conversation 包的槽位声明，并把自身表面注册进这些槽位。用户随即看到：带逐图删除与点击打开的草稿图片栏、带上限说明的拖放遮罩、按数量定尺寸的消息图片，以及支持 Escape／遮罩／关闭按钮的灯箱。
-+与 [`ui-conversation`](../ui-conversation/README.zh.md) 一起挂载本插件；它等待 conversation 包的槽位声明，并把自身表面注册进这些槽位。用户随即看到：带逐图删除与点击打开的草稿图片栏、按数量定尺寸的消息图片，以及支持 Escape／遮罩／关闭按钮的灯箱。
+-与 [`ui-conversation`](../ui-conversation/README.zh.md) 一起挂载本插件，工具结果需要图片图库时也要挂载 [`ui-tool`](../ui-tool/README.zh.md)。插件等待这些 slot 的声明，并把组件注册进去。用户会看到混合草稿附件栏、带上传控件的 DeepSeek Web 文件卡、带限制说明的拖放遮罩、按数量定尺寸的消息图片、工具卡片图库，以及支持 Escape、遮罩和关闭按钮的灯箱。
++与 [`ui-conversation`](../ui-conversation/README.zh.md) 一起挂载本插件，工具结果需要图片图库时也要挂载 [`ui-tool`](../ui-tool/README.zh.md)。插件等待这些 slot 的声明，并把组件注册进去。用户会看到混合草稿附件栏、带上传控件的 DeepSeek Web 文件卡、按数量定尺寸的消息图片、工具卡片图库，以及支持 Escape、遮罩和关闭按钮的灯箱。
  
- ### 草稿图片
+ ### 草稿附件
  
-@@ -35,9 +35,7 @@
+@@ -37,10 +37,6 @@ Chat 中的一条用户消息把文件与图片放在同一个靠右、可换行
  
- 一条消息仅有的一张图按长边 240px 渲染（宽高比钳制在 [0.25, 4]，从不放大）；多图中的一张渲染为固定 64px 方块。加载完成的图片单击打开文档级灯箱；加载失败则显示重试控件。灯箱按 Escape、按下遮罩或点关闭按钮关闭，并把焦点还给打开者。
+ Trajectory 附件行使用 48px 方形缩略图，完整缩放图片而不裁剪。加载与重试图标保持相同尺寸，提供本地化的工具提示和可访问名称；图片打开同一个灯箱。插槽持有方可以为缩略图与灯箱提供仅用于展示的图片名称，而不改变持久化引用或缓存查询。
  
 -### 拖放遮罩
 -
--文件拖拽悬停页面时，全视口遮罩宣布可拖放：插画、标题，接受拖放时再加一行上限说明。遮罩只呈现状态——接受或拒绝由持有方的 document 级监听器决定。
-+原生文件拖放路由与邀请层属于可选的 [file-drop 插件](https://github.com/sch246/dsh-file-drop)。附件呈现器不注册原生拖拽监听器。
- 
+-文件拖到页面上方时，全视口遮罩显示拖放提示，包括插画和标题；接受拖放时还会显示一行限制说明。遮罩只呈现状态——是否接受由持有方的文档级监听器决定。
+-
  -----
  
-@@ -47,16 +45,15 @@
+ <a id="understand-the-implementation"></a>
+@@ -49,17 +45,15 @@ Trajectory 附件行使用 48px 方形缩略图，完整缩放图片而不裁剪
  <details>
  <summary>实现细节——点击展开</summary>
  
--插件通过 `ctx.slots.inject` 等待 `conversation.input.attachments`、`conversation.message.images` 与 `conversation.trajectory.images`。随后它注册 composer rail、文档拖放目标、供 Chat 和 Trajectory 共用的历史图片 gallery，以及原图灯箱。呈现组件保持纯 props：conversation 槽位持有方提供附件数据、图片加载、回调与语言包翻译器；包入口不导出任何组件。
-+插件通过 `ctx.slots.inject` 等待 `conversation.input.attachments`、`conversation.message.images` 与 `conversation.trajectory.images`。随后它注册 composer rail、供 Chat 和 Trajectory 共用的历史图片 gallery，以及原图灯箱。呈现组件保持纯 props：conversation 槽位持有方提供附件数据、图片加载、回调与语言包翻译器；包入口不导出任何组件。
+-插件通过 `ctx.slots.inject` 等待 `conversation.input.attachments`、`conversation.message.images`、`conversation.trajectory.images` 与 `tool.call.images`。随后它注册 composer rail、文档拖放目标、供 Chat、Trajectory 与工具结果共用的历史图片 gallery，以及原图灯箱。呈现组件仅依赖 props：slot 持有方提供附件数据、图片加载、回调与语言包翻译器；包入口不导出任何组件。
++插件通过 `ctx.slots.inject` 等待 `conversation.input.attachments`、`conversation.message.images`、`conversation.trajectory.images` 与 `tool.call.images`。随后它注册 composer rail、供 Chat、Trajectory 与工具结果共用的历史图片 gallery，以及原图灯箱。呈现组件仅依赖 props：slot 持有方提供附件数据、图片加载、回调与语言包翻译器；包入口不导出任何组件。
  
  | 文件 | 职责 |
  |---|---|
--| [`src/client/ComposerAttachments.tsx`](src/client/ComposerAttachments.tsx) | 草稿图片栏＋拖放遮罩的组装 |
-+| [`src/client/ComposerAttachments.tsx`](src/client/ComposerAttachments.tsx) | 草稿图片栏＋预览的组装 |
- | [`src/AttachmentRail.tsx`](src/AttachmentRail.tsx) | 滚动缩略图栏、滚轮转换、边缘箭头 |
+-| [`src/client/ComposerAttachments.tsx`](src/client/ComposerAttachments.tsx) | 有序图片／文件栏＋拖放遮罩的组装 |
+-| [`src/client/drop-events.ts`](src/client/drop-events.ts) | 每个已挂载附件视图的 effect 安装的 document 拖放监听 |
++| [`src/client/ComposerAttachments.tsx`](src/client/ComposerAttachments.tsx) | 有序图片／文件栏与原图预览 |
+ | [`src/AttachmentRail.tsx`](src/AttachmentRail.tsx) | 附件横向溢出、滚轮转换、边缘箭头 |
  | [`src/client/MessageImages.tsx`](src/client/MessageImages.tsx) | 每消息画廊＋灯箱的组装 |
  | [`src/MessageImage.tsx`](src/MessageImage.tsx) | 单图尺寸、加载／重试、点击打开；本地提交回显预览直接显示其 object URL |
  | [`src/ImageLightbox.tsx`](src/ImageLightbox.tsx) | 铺在共享遮罩上的文档级模态预览 |
--| [`src/DropOverlay.tsx`](src/DropOverlay.tsx) | 不接收指针事件的拖拽邀请 portal |
+-| [`src/DropOverlay.tsx`](src/DropOverlay.tsx) | 不接收指针事件的拖放提示 portal |
  
  </details>
  
+diff --git a/packages/client/ui-attachment/src/DropOverlay.module.css b/packages/client/ui-attachment/src/DropOverlay.module.css
+deleted file mode 100644
+index 84e7e250bc..0000000000
 --- a/packages/client/ui-attachment/src/DropOverlay.module.css
 +++ /dev/null
 @@ -1,52 +0,0 @@
@@ -167,6 +336,9 @@
 -  color: var(--dsw-alias-label-tertiary);
 -  white-space: pre-wrap;
 -}
+diff --git a/packages/client/ui-attachment/src/DropOverlay.tsx b/packages/client/ui-attachment/src/DropOverlay.tsx
+deleted file mode 100644
+index 52b6264edd..0000000000
 --- a/packages/client/ui-attachment/src/DropOverlay.tsx
 +++ /dev/null
 @@ -1,77 +0,0 @@
@@ -247,96 +419,54 @@
 -    <path d="M44 46.7969L64 66.7969" stroke="white" strokeWidth="3.5" strokeLinecap="round" />
 -  </svg>
 -)
+diff --git a/packages/client/ui-attachment/src/client/ComposerAttachments.tsx b/packages/client/ui-attachment/src/client/ComposerAttachments.tsx
+index ca2e1e1aa7..b79b05823e 100644
 --- a/packages/client/ui-attachment/src/client/ComposerAttachments.tsx
 +++ b/packages/client/ui-attachment/src/client/ComposerAttachments.tsx
-@@ -1,12 +1,11 @@
+@@ -1,15 +1,13 @@
 -import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 +import { useCallback, useEffect, useMemo, useState } from 'react'
  import type {
-   ComposerAttachment, ComposerAttachmentsProps,
+   ComposerAttachment, ComposerAttachmentsProps, ComposerImageAttachment,
  } from '@deepseek-ai/dsh-client-ui-conversation/client'
+ import { IconCloseFill14 } from '@deepseek-ai/dsh-client-ui-primitives'
  import { AttachmentRail } from '../AttachmentRail.tsx'
  import type { AttachmentRailItem } from '../AttachmentRail.tsx'
 -import { DropOverlay } from '../DropOverlay.tsx'
+ import { FileCard } from '../FileCard.tsx'
  import { ImageLightbox } from '../ImageLightbox.tsx'
--import { attachmentRailLabels, dropOverlayLabels, lightboxLabels } from './labels.ts'
-+import { attachmentRailLabels, lightboxLabels } from './labels.ts'
+-import { attachmentRailLabels, dropOverlayLabels, fileCardLabels, lightboxLabels } from './labels.ts'
+-import { installDocumentDropEvents } from './drop-events.ts'
++import { attachmentRailLabels, fileCardLabels, lightboxLabels } from './labels.ts'
  import css from './ComposerAttachments.module.css'
  
  /** Rail item retaining its browser-owned attachment for callbacks. */
-@@ -14,69 +13,16 @@
+@@ -17,22 +15,16 @@ interface ComposerRailItem extends AttachmentRailItem {
    attachment: ComposerAttachment
  }
  
--/** Draft-image rail, document drop target, and original-image preview slot entry. */
-+/** Draft-image rail and original-image preview slot entry. */
+-/** Draft image previews, pending-file cards, drop target, and original-image preview. */
++/** Draft image previews, pending-file cards, and original-image preview. */
  export function ComposerAttachments({
--  attachments, canAcceptDrop, onAddImages, onRemoveImage, dropLimits, t,
-+  attachments, onRemoveImage, t,
+-  attachments, canAcceptDrop, onAddFiles, onRemoveAttachment, uploads, onRetryFile, dropLimits, t,
++  attachments, onRemoveAttachment, uploads, onRetryFile, t,
  }: ComposerAttachmentsProps) {
-   const [preview, setPreview] = useState<ComposerAttachment | null>(null)
+   const [preview, setPreview] = useState<ComposerImageAttachment | null>(null)
 -  const [dragActive, setDragActive] = useState(false)
 -  const dragDepth = useRef(0)
    const closePreview = useCallback(() => { setPreview(null) }, [])
- 
    useEffect(() => {
      if (preview !== null && !attachments.some(attachment => attachment.id === preview.id)) setPreview(null)
    }, [attachments, preview])
--
--  useEffect(() => {
--    const fileTransfer = (event: globalThis.DragEvent): DataTransfer | null => {
--      const dataTransfer = event.dataTransfer
--      if (dataTransfer === null || !dataTransfer.types.includes('Files')) return null
--      return dataTransfer
--    }
--    const reset = (): void => {
--      dragDepth.current = 0
--      setDragActive(false)
--    }
--    const onDragEnter = (event: globalThis.DragEvent): void => {
--      if (fileTransfer(event) === null) return
--      event.preventDefault()
--      dragDepth.current += 1
--      setDragActive(true)
--    }
--    const onDragOver = (event: globalThis.DragEvent): void => {
--      const dataTransfer = fileTransfer(event)
--      if (dataTransfer === null) return
--      event.preventDefault()
--      dataTransfer.dropEffect = canAcceptDrop ? 'copy' : 'none'
--    }
--    const onDragLeave = (event: globalThis.DragEvent): void => {
--      if (fileTransfer(event) === null) return
--      dragDepth.current = Math.max(0, dragDepth.current - 1)
--      if (dragDepth.current === 0) setDragActive(false)
--      const leftViewport = event.clientX <= 0 || event.clientY <= 0
--        || event.clientX >= window.innerWidth || event.clientY >= window.innerHeight
--      if ((event.target === document.documentElement || event.target === document.body) && leftViewport) reset()
--    }
--    const onDrop = (event: globalThis.DragEvent): void => {
--      const dataTransfer = fileTransfer(event)
--      if (dataTransfer === null) return
--      event.preventDefault()
--      reset()
--      if (canAcceptDrop) onAddImages([...dataTransfer.files])
--    }
--    document.addEventListener('dragenter', onDragEnter)
--    document.addEventListener('dragover', onDragOver)
--    document.addEventListener('dragleave', onDragLeave)
--    document.addEventListener('drop', onDrop)
--    window.addEventListener('dragend', reset)
--    return () => {
--      document.removeEventListener('dragenter', onDragEnter)
--      document.removeEventListener('dragover', onDragOver)
--      document.removeEventListener('dragleave', onDragLeave)
--      document.removeEventListener('drop', onDrop)
--      window.removeEventListener('dragend', reset)
--    }
--  }, [canAcceptDrop, onAddImages])
  
+-  useEffect(() => {
+-    return installDocumentDropEvents(canAcceptDrop, onAddFiles, dragDepth, setDragActive)
+-  }, [canAcceptDrop, onAddFiles])
+-
    const railItems = useMemo<ComposerRailItem[]>(() => attachments.map(attachment => ({
      id: attachment.id,
-@@ -88,12 +34,6 @@
+     attachment,
+@@ -40,12 +32,6 @@ export function ComposerAttachments({
  
    return (
      <>
@@ -349,19 +479,94 @@
        {railItems.length > 0 && (
          <div className={css.rail}>
            <AttachmentRail
+diff --git a/packages/client/ui-attachment/src/client/drop-events.ts b/packages/client/ui-attachment/src/client/drop-events.ts
+deleted file mode 100644
+index e04cbd43d0..0000000000
+--- a/packages/client/ui-attachment/src/client/drop-events.ts
++++ /dev/null
+@@ -1,66 +0,0 @@
+-/** Document drag-and-drop listeners owned by one mounted attachment view. */
+-import type { ComposerAttachmentsProps } from '@deepseek-ai/dsh-client-ui-conversation/client'
+-
+-/**
+- * Install one attachment view's file-drop listeners.
+- * @param canAcceptDrop - whether this view accepts the dropped files.
+- * @param onAddFiles - attachment intake callback.
+- * @param dragDepth - the view's retained nested-drag counter.
+- * @param setDragActive - publish whether a file drag is active.
+- * @returns cleanup for exactly these listeners.
+- */
+-export function installDocumentDropEvents(
+-  canAcceptDrop: ComposerAttachmentsProps['canAcceptDrop'],
+-  onAddFiles: ComposerAttachmentsProps['onAddFiles'],
+-  dragDepth: { current: number },
+-  setDragActive: (active: boolean) => void,
+-): () => void {
+-  const fileTransfer = (event: globalThis.DragEvent): DataTransfer | null => {
+-    const dataTransfer = event.dataTransfer
+-    if (dataTransfer === null || !dataTransfer.types.includes('Files')) return null
+-    return dataTransfer
+-  }
+-  const reset = (): void => {
+-    dragDepth.current = 0
+-    setDragActive(false)
+-  }
+-  const onDragEnter = (event: globalThis.DragEvent): void => {
+-    if (fileTransfer(event) === null) return
+-    event.preventDefault()
+-    dragDepth.current += 1
+-    setDragActive(true)
+-  }
+-  const onDragOver = (event: globalThis.DragEvent): void => {
+-    const dataTransfer = fileTransfer(event)
+-    if (dataTransfer === null) return
+-    event.preventDefault()
+-    dataTransfer.dropEffect = canAcceptDrop ? 'copy' : 'none'
+-  }
+-  const onDragLeave = (event: globalThis.DragEvent): void => {
+-    if (fileTransfer(event) === null) return
+-    dragDepth.current = Math.max(0, dragDepth.current - 1)
+-    if (dragDepth.current === 0) setDragActive(false)
+-    const leftViewport = event.clientX <= 0 || event.clientY <= 0
+-      || event.clientX >= window.innerWidth || event.clientY >= window.innerHeight
+-    if ((event.target === document.documentElement || event.target === document.body) && leftViewport) reset()
+-  }
+-  const onDrop = (event: globalThis.DragEvent): void => {
+-    const dataTransfer = fileTransfer(event)
+-    if (dataTransfer === null) return
+-    event.preventDefault()
+-    reset()
+-    if (canAcceptDrop) onAddFiles([...dataTransfer.files])
+-  }
+-  document.addEventListener('dragenter', onDragEnter)
+-  document.addEventListener('dragover', onDragOver)
+-  document.addEventListener('dragleave', onDragLeave)
+-  document.addEventListener('drop', onDrop)
+-  window.addEventListener('dragend', reset)
+-  return () => {
+-    document.removeEventListener('dragenter', onDragEnter)
+-    document.removeEventListener('dragover', onDragOver)
+-    document.removeEventListener('dragleave', onDragLeave)
+-    document.removeEventListener('drop', onDrop)
+-    window.removeEventListener('dragend', reset)
+-  }
+-}
+diff --git a/packages/client/ui-attachment/src/client/labels.ts b/packages/client/ui-attachment/src/client/labels.ts
+index 990f8959c7..912b03fc5a 100644
 --- a/packages/client/ui-attachment/src/client/labels.ts
 +++ b/packages/client/ui-attachment/src/client/labels.ts
 @@ -1,6 +1,5 @@
  import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots'
  import type { AttachmentRailLabels } from '../AttachmentRail.tsx'
 -import type { DropOverlayLabels } from '../DropOverlay.tsx'
+ import type { FileCardLabels } from '../FileCard.tsx'
  import type { ImageLightboxLabels } from '../ImageLightbox.tsx'
  import type { MessageImageLabels } from '../MessageImage.tsx'
- 
-@@ -30,25 +29,6 @@
+@@ -30,25 +29,6 @@ export function messageImageLabels(t: TranslateNS<'conversation'>): MessageImage
+   }
  }
  
- /**
+-/**
 - * Resolve the document-level drop invitation and its optional limits line.
 - * @param t - conversation namespace translator.
 - * @param accepting - whether the composer can accept dropped files.
@@ -373,54 +578,37 @@
 -  accepting: boolean,
 -  limits?: { readonly count: number; readonly size: string },
 -): DropOverlayLabels {
--  if (!accepting) return { title: t('image.dropBlocked') }
+-  if (!accepting) return { title: t('attachment.dropBlocked') }
 -  return {
--    title: t('image.dropTitle'),
--    desc: limits === undefined ? undefined : t('image.dropDesc', limits),
+-    title: t('attachment.dropTitle'),
+-    desc: limits === undefined ? undefined : t('attachment.dropDesc', limits),
 -  }
 -}
 -
--/**
-  * Resolve draft-image rail strings from the conversation namespace.
+ /**
+  * Resolve pending-file card strings from the conversation namespace.
   * @param t - conversation namespace translator.
-  * @returns translated attachment-rail labels.
+diff --git a/packages/client/ui-attachment/tests/composer-attachments.client.spec.tsx b/packages/client/ui-attachment/tests/composer-attachments.client.spec.tsx
+index c0d0920c52..594083dc87 100644
 --- a/packages/client/ui-attachment/tests/composer-attachments.client.spec.tsx
 +++ b/packages/client/ui-attachment/tests/composer-attachments.client.spec.tsx
-@@ -29,17 +29,10 @@
-     'image.openOriginal': '查看原图',
-     'image.scrollLeft': '向左滚动图片',
-     'image.scrollRight': '向右滚动图片',
--    'image.dropBlocked': '当前无法添加图片',
--    'image.dropTitle': '图片拖动到此处即可添加',
-   }
-   if (key === 'image.remove') {
-     const name = params?.name
-     return `移除图片 ${typeof name === 'string' ? name : ''}`
--  }
--  if (key === 'image.dropDesc') {
--    const count = params?.count
--    const size = params?.size
--    return `最多 ${typeof count === 'number' ? String(count) : ''} 张，每张 ${typeof size === 'string' ? size : ''}`
-   }
-   return messages[key] ?? key
- }) as ComposerAttachmentsProps['t']
-@@ -56,8 +49,6 @@
+@@ -77,8 +77,6 @@ function fileDraft(id: string, name = `${id}.pdf`): ComposerAttachment {
  function props(overrides: Partial<ComposerAttachmentsOwnerProps> = {}): ComposerAttachmentsProps {
    return {
      attachments: [],
 -    canAcceptDrop: true,
--    onAddImages: () => {},
-     onRemoveImage: () => {},
-     t,
-     ...overrides,
-@@ -65,72 +56,6 @@
+-    onAddFiles: () => {},
+     onRemoveAttachment: () => {},
+     uploads: {},
+     onRetryFile: () => {},
+@@ -88,69 +86,12 @@ function props(overrides: Partial<ComposerAttachmentsOwnerProps> = {}): Composer
  }
  
  describe('ComposerAttachments', () => {
 -  it('accepts file drops anywhere on the document and keeps non-file drags native', () => {
--    const onAddImages = vi.fn()
+-    const onAddFiles = vi.fn()
 -    const view = render(<ComposerAttachments {...props({
--      onAddImages,
+-      onAddFiles,
 -      dropLimits: { count: 20, size: '5MB' },
 -    })} />)
 -
@@ -434,17 +622,18 @@
 -    const image = attachment('dropped').file
 -    const dataTransfer = { types: ['Files'], files: [image], dropEffect: 'none' }
 -    expect(fireEvent.dragEnter(document.body, { dataTransfer })).toBe(false)
--    expect(view.getByRole('status').textContent).toContain('图片拖动到此处即可添加')
--    expect(view.getByRole('status').textContent).toContain('最多 20 张，每张 5MB')
+-    expect(view.getByRole('status').textContent).toContain('文件或图片拖动到此处即可添加')
+-    expect(view.getByRole('status').textContent).toContain('图片限制：最多 20 张，每张 5MB')
 -    expect(fireEvent.dragOver(document.body, { dataTransfer })).toBe(false)
 -    expect(dataTransfer.dropEffect).toBe('copy')
 -    expect(fireEvent.drop(document.body, { dataTransfer })).toBe(false)
--    expect(onAddImages).toHaveBeenCalledWith([image])
+-    expect(onAddFiles).toHaveBeenCalledWith([image])
 -    expect(view.queryByRole('status')).toBeNull()
 -  })
 -
 -  it('tracks nested file drags and clears an aborted drag', () => {
--    const view = render(<ComposerAttachments {...props()} />)
++  it('leaves native file drags to the optional drop adapter', () => {
+     const view = render(<ComposerAttachments {...props()} />)
 -    const dataTransfer = { types: ['Files'], files: [], dropEffect: 'none' }
 -    fireEvent.dragLeave(document.body, {
 -      dataTransfer: { types: ['text/plain'], files: [], dropEffect: 'none' },
@@ -470,22 +659,26 @@
 -  })
 -
 -  it('shows a blocked drop without forwarding its files', () => {
--    const onAddImages = vi.fn()
--    const view = render(<ComposerAttachments {...props({ canAcceptDrop: false, onAddImages })} />)
+-    const onAddFiles = vi.fn()
+-    const view = render(<ComposerAttachments {...props({ canAcceptDrop: false, onAddFiles })} />)
 -    const image = attachment('blocked').file
 -    const dataTransfer = { types: ['Files'], files: [image], dropEffect: 'copy' }
 -    fireEvent.dragEnter(document.body, { dataTransfer })
--    expect(view.getByRole('status').textContent).toBe('当前无法添加图片')
+-    expect(view.getByRole('status').textContent).toBe('当前无法添加文件或图片')
 -    fireEvent.dragOver(document.body, { dataTransfer })
 -    expect(dataTransfer.dropEffect).toBe('none')
 -    fireEvent.drop(document.body, { dataTransfer })
--    expect(onAddImages).not.toHaveBeenCalled()
--    expect(view.queryByRole('status')).toBeNull()
--  })
--
-   it('routes rail removal and closes previews on Escape or attachment removal', () => {
-     const onRemoveImage = vi.fn()
-     const image = attachment('draft-1', 'pixel.png')
+-    expect(onAddFiles).not.toHaveBeenCalled()
++    const dataTransfer = { types: ['Files'], files: [attachment('dropped').file], dropEffect: 'none' }
++    expect(fireEvent.dragEnter(document.body, { dataTransfer })).toBe(true)
++    expect(fireEvent.dragOver(document.body, { dataTransfer })).toBe(true)
++    expect(fireEvent.drop(document.body, { dataTransfer })).toBe(true)
+     expect(view.queryByRole('status')).toBeNull()
+   })
+ 
+diff --git a/packages/client/ui-attachment/tests/drop-overlay.client.spec.tsx b/packages/client/ui-attachment/tests/drop-overlay.client.spec.tsx
+deleted file mode 100644
+index 8db1bfc0f4..0000000000
 --- a/packages/client/ui-attachment/tests/drop-overlay.client.spec.tsx
 +++ /dev/null
 @@ -1,38 +0,0 @@
@@ -527,207 +720,239 @@
 -    expect(overlay.querySelector('svg')!.innerHTML).not.toBe(enabledSvg)
 -  })
 -})
+diff --git a/packages/client/ui-conversation/README.i18n.yaml b/packages/client/ui-conversation/README.i18n.yaml
+index 0bf28301d0..23020102c5 100644
+--- a/packages/client/ui-conversation/README.i18n.yaml
++++ b/packages/client/ui-conversation/README.i18n.yaml
+@@ -2,5 +2,5 @@
+ # side as of the last confirmed-consistent state. Both languages carry equal authority;
+ # after editing either side, bring the other along and re-record with:
+ #   pnpm run verify-translation-pairing --write packages/client/ui-conversation/README.md
+-README.md: bc3b582f9d80e97c29e27dcaa680dc064ec30deb
+-README.zh.md: 21881e7933cdf46cf9e27a66f076fc40c48e4b1a
++README.md: c8845e2ff04a4a0f0e720d2528df92ddccea26fd
++README.zh.md: 15df662d3be26dfb6ca7c56619ef709cd5c54f97
+diff --git a/packages/client/ui-conversation/README.md b/packages/client/ui-conversation/README.md
+index bc3b582f9d..c8845e2ff0 100644
 --- a/packages/client/ui-conversation/README.md
 +++ b/packages/client/ui-conversation/README.md
-@@ -43,6 +43,8 @@
- Default sends commit optimistically: Enter clears the draft, occurrence table, and undo history in the same transaction, keeps the composer in `plain`, and runs the send as a detached attempt, so typing and further sends continue during the flight. `sendSession` registers a Session submission echo (`session.beginSubmission`) before serializing, yields one paint so the echo renders on the click's own frame, and encodes images through the browser's native `FileReader` data-URL path. Concurrent failures are restored together in submission order until the user edits the restored content; command submissions keep the frozen `submitting` phase. Detached attempts retain their image ids through admission and Session scope disposal. When an echo retires as observed, the durable image cache exposes its preview immediately, fetches the admitted attachment, replaces the preview with the canonical URL, and revokes each URL after its use ends. Direct subagent continuations skip local echoes because their transport does not preserve the browser request id.
+@@ -36,6 +36,8 @@ Target packages declaration-merge their snapshot and Location data maps, then re
+ <a id="shell-and-standard-props"></a>
+ ## Shell and standard props
  
- While a normal composer is running, its primary pointer action remains Stop when the draft is empty or input is unavailable. Actionable text or attachments switch the same seat to Queue Send; clearing or successfully submitting the draft restores Stop. The busy-Enter setting continues to select the Queue or Steer keyboard action. Continuable subagents keep separate Send and Stop actions ([decision](../../../.agents/notes/implemented/bug-fix/2026-08-20-running-draft-primary-send.md)).
++`conversation.input.fileDrop` is an optional, independent composer seat. Its owner passes the mounted Conversation content id, current file-admission flag, localized invitation and image limits, and the existing `onAddFiles` intake callback. Each main or embedded content occurrence has its own id. A standalone composer may omit the id; an adapter then stays inactive. File pickers, paste, generic-file uploads, image validation, and the attachment rail remain available without a drop adapter.
 +
-+The optional `conversation.input.fileDrop` seat receives the owning `dropRegionId`, current admission state, validated `onAddImages` callback and localized invitation labels from InputBar. Native drag routing and overlay presentation belong to its occupant; the independent attachment seat receives only draft images and removal actions.
+ The shared image slot props keep display choices separate from durable references: `thumbnail` requests a contained attachment-list thumbnail, while `compact` requests a cropped gallery tile. An optional per-image `label` supplies the accessible display name; loading and cache identity still use the original attachment reference. [ui-attachment](../ui-attachment/README.md) owns rendering and the lightbox.
  
- <a id="temporary-composer-entries"></a>
- ## Temporary composer entries
+ The context-occupancy button shows a ring and percentage below the input card, after the Session statistics. Clicking it opens the token breakdown in a panel kept inside the viewport, including when no statistics are shown; the button stays hidden until context usage and capacity are available.
+diff --git a/packages/client/ui-conversation/README.zh.md b/packages/client/ui-conversation/README.zh.md
+index 21881e7933..15df662d3b 100644
 --- a/packages/client/ui-conversation/README.zh.md
 +++ b/packages/client/ui-conversation/README.zh.md
-@@ -43,6 +43,8 @@
- 默认发送采用乐观提交：Enter 在同一事务里清空草稿、occurrence 表和撤销历史，composer 保持 `plain`，发送作为 detached attempt 运行，发送期间可以继续输入和提交。`sendSession` 在序列化之前注册 Session 提交回显（`session.beginSubmission`），让出一帧使回显在点击当帧渲染，图片经浏览器原生 `FileReader` data-URL 路径编码。多个并发发送失败时，在用户编辑还原内容之前按提交顺序合并还原；命令提交保持冻结的 `submitting` 阶段。Detached attempt 持有图片 id，直到 admission 完成或 Session scope 销毁。回显以 observed 退休时，durable 图片缓存立即公开预览 URL，同时读取 admitted 附件，随后用规范化 URL 替换预览，并在两个 URL 各自停止使用后撤销。直接 subagent continuation 不创建本地回显，因为其 transport 不保留浏览器 request id。
+@@ -36,6 +36,8 @@ target package 通过 declaration merge 扩展 snapshot 与 Location data map，
+ <a id="shell-and-standard-props"></a>
+ ## Shell 与标准 props
  
- 普通 composer 运行时，如果草稿为空或输入不可用，主指针操作保持为 Stop。可提交的文字或附件会把同一位置切换为 Queue Send；清空或成功提交草稿后恢复 Stop。繁忙态 Enter 设置继续选择 Queue 或 Steer 键盘操作。可继续 subagent 保留独立的 Send 与 Stop 操作（[决策](../../../.agents/notes/implemented/bug-fix/2026-08-20-running-draft-primary-send.zh.md)）。
++`conversation.input.fileDrop` 是独立的可选 composer slot。持有方传入已挂载 Conversation 正文的 id、当前文件接收标志、本地化提示与图片限制，以及现有的 `onAddFiles` 接收回调。主正文和嵌入式正文的每个实例都有独立 id。单独挂载的 composer 可以省略 id，此时适配器不启用。没有拖放适配器时，文件选择器、粘贴、通用文件上传、图片校验和附件栏仍然可用。
 +
-+可选的 `conversation.input.fileDrop` 槽位从 InputBar 接收所属 `dropRegionId`、当前接收状态、经过校验路径的 `onAddImages` 回调和本地化邀请文案。原生拖拽路由与遮罩呈现属于槽位实现；独立的附件槽位只接收草稿图片与移除操作。
+ 共享图片插槽属性将展示选择与持久化引用分开：`thumbnail` 请求完整缩放的附件列表缩略图，`compact` 请求裁剪的图片方块。每张图片可通过可选的 `label` 提供无障碍展示名称；加载和缓存标识仍使用原始附件引用。[ui-attachment](../ui-attachment/README.zh.md) 负责渲染与灯箱。
  
- <a id="temporary-composer-entries"></a>
- ## 临时 composer entry
+ 上下文占用按钮在输入卡片下方、会话统计右侧显示圆环和百分比。点击按钮可在视口内的面板查看 token 构成，没有统计项时面板也不会越界；上下文用量和容量尚不可用时，按钮保持隐藏。
+diff --git a/packages/client/ui-conversation/src/client/apply.ts b/packages/client/ui-conversation/src/client/apply.ts
+index 79ffd97359..584cd1371d 100644
 --- a/packages/client/ui-conversation/src/client/apply.ts
 +++ b/packages/client/ui-conversation/src/client/apply.ts
-@@ -247,6 +247,7 @@
+@@ -329,6 +329,7 @@ export function apply(ctx: Context, config: Config = Config({})): void {
      locale: NS,
      children: {
        'conversation.input.attachments': { kind: 'single', scope: 'session-maybe' },
 +      'conversation.input.fileDrop': { kind: 'single', scope: 'session-maybe' },
-       'conversation.input.plan': { kind: 'single', scope: 'session' },
-       'conversation.input.model': { kind: 'single', scope: 'session' },
-     },
+       'conversation.input.overlay': { kind: 'list', scope: 'session' },
+       'conversation.input.permission': { kind: 'single', scope: 'session' },
+       'conversation.input.left': { kind: 'list', scope: 'session' },
+diff --git a/packages/client/ui-conversation/src/client/contract/slots.ts b/packages/client/ui-conversation/src/client/contract/slots.ts
+index d37387ec4d..1d409a3c09 100644
 --- a/packages/client/ui-conversation/src/client/contract/slots.ts
 +++ b/packages/client/ui-conversation/src/client/contract/slots.ts
-@@ -38,14 +38,20 @@
+@@ -58,18 +58,24 @@ export type DraftFileUploads = Readonly<Record<string, DraftFileUpload>>
  export interface ComposerAttachmentsOwnerProps {
-   /** Browser-owned draft images in input order. */
+   /** Browser-owned draft attachments in input order. */
    attachments: readonly ComposerAttachment[]
--  /** Whether a document-level file drop may add images now. */
+-  /** Whether a document-level file drop may add attachments now. */
 -  canAcceptDrop: boolean
 -  /** Add one dropped batch through the composer's validation path. */
--  onAddImages: (files: readonly File[]) => void
-   /** Remove one draft image through the Conversation service. */
-   onRemoveImage: (id: DraftAttachmentId) => void
+-  onAddFiles: (files: readonly File[]) => void
+   /** Remove one draft attachment through the Conversation service. */
+   onRemoveAttachment: (id: DraftAttachmentId) => void
+   /** Current per-draft upload states for file-kind attachments. */
+   uploads: DraftFileUploads
+   /** Restart one failed file upload. */
+   onRetryFile: (id: DraftAttachmentId) => void
 -  /** Display-ready limits for the drop invitation. */
 -  dropLimits?: { readonly count: number; readonly size: string } | undefined
 +}
 +
-+/** Conversation-owned image intake for an optional native file-drop adapter. */
++/** Input state handed to an optional region-based file-drop adapter. */
 +export interface ComposerFileDropOwnerProps {
-+  /** Conversation root element to register; absent when no region is supplied. */
++  /** Mounted Conversation content element; absent for standalone composer mounts. */
 +  dropRegionId?: string | undefined
-+  /** Whether this composer currently admits dropped images. */
++  /** Whether the composer currently accepts dropped files. */
 +  canAcceptDrop: boolean
-+  /** Add a batch through the composer's image validation and notice path. */
-+  onAddImages: (files: readonly File[]) => void
-+  /** Localized invitation or refusal with optional image-limit text. */
++  /** Add one batch through the same validation and upload path as the file picker. */
++  onAddFiles: (files: readonly File[]) => void
++  /** Invitation and image limits resolved by the Conversation locale owner. */
 +  labels: { readonly title: string; readonly desc?: string | undefined }
  }
  
  /**
-@@ -143,11 +149,17 @@
-     'conversation.input.right': { kind: 'list'; scope: 'session'; owner: InputZone }
+@@ -196,12 +202,18 @@ declare module '@deepseek-ai/dsh-client-ui-slots' {
+     'conversation.input.right': { kind: 'list'; scope: 'session' }
      /** Resident composer body, including the no-Session inert state. */
      'conversation.composer.bar': { kind: 'single'; scope: 'session-maybe'; owner: ComposerBarOwnerProps }
--    /** Optional draft-image rail and drop target. */
-+    /** Optional draft-image rail and preview. */
+-    /** Optional draft-attachment rail and drop target. */
++    /** Optional draft-attachment rail and original-image preview. */
      'conversation.input.attachments': {
        kind: 'single'
        scope: 'session-maybe'
        owner: ComposerAttachmentsOwnerProps
-+    }
-+    /** Optional native file-drop intake for the owning conversation region. */
+     }
++    /** Optional region-based file-drop routing and hover presentation. */
 +    'conversation.input.fileDrop': {
 +      kind: 'single'
 +      scope: 'session-maybe'
 +      owner: ComposerFileDropOwnerProps
-     }
++    }
      /** Plan control inside the composer tool row. */
      'conversation.input.plan': { kind: 'single'; scope: 'session'; owner: InputControlOwnerProps }
-@@ -275,6 +287,8 @@
-   rightItems?: ReactNode
-   /** Ambient content below the card. */
-   footer?: ReactNode
-+  /** Conversation root element that owns file drag/drop. */
-+  dropRegionId?: string | undefined
- }
+     /** Current-session permission control inside the composer tool row. */
+@@ -340,6 +352,8 @@ export interface ConversationSessionHeaderInjected {
  
- /** Package-private operations injected into the resident composer bar. */
-@@ -308,7 +322,8 @@
+ /** Owner share of the resident composer bar. */
+ export interface ComposerBarOwnerProps {
++  /** Mounted Conversation content element available to optional drop adapters. */
++  dropRegionId?: string | undefined
+   /** Hero uses centered placement; composer uses the active bottom placement. */
+   variant: 'hero' | 'composer'
+   /** A feature-owned reason that makes message input inert while leaving model selection live. */
+@@ -389,7 +403,7 @@ export interface InputControlOwnerProps {
  export type ComposerBarProps =
    PropsRuntime<'conversation.composer.bar'>
    & PropsRenderSlots<
--    'conversation.input.attachments' | 'conversation.input.plan' | 'conversation.input.model'
-+    'conversation.input.attachments' | 'conversation.input.fileDrop'
-+    | 'conversation.input.plan' | 'conversation.input.model'
-   >
-   & InjectFace<ComposerBarInjected>
-   & PropsLocale<'conversation'>
-@@ -376,6 +391,9 @@
+-    | 'conversation.input.attachments' | 'conversation.input.overlay'
++    | 'conversation.input.attachments' | 'conversation.input.fileDrop' | 'conversation.input.overlay'
+     | 'conversation.input.permission'
+     | 'conversation.input.left' | 'conversation.input.plan'
+     | 'conversation.input.right' | 'conversation.input.model'
+@@ -475,6 +489,9 @@ export type ConversationSessionHeaderSlotProps =
  export type ComposerAttachmentsProps =
    PropsRuntime<'conversation.input.attachments'> & PropsLocale<'conversation'>
  
-+/** Full props of the optional native file-drop adapter. */
++/** Full props of an optional file-drop adapter. */
 +export type ComposerFileDropProps = PropsRuntime<'conversation.input.fileDrop'>
 +
  /** Owner share common to blank-session Workspace pickers. */
  export interface EmptyWorkspaceOwnerProps {
    open: boolean
+diff --git a/packages/client/ui-conversation/src/client/index.ts b/packages/client/ui-conversation/src/client/index.ts
+index 73ddc6d7d3..de73a47fa1 100644
 --- a/packages/client/ui-conversation/src/client/index.ts
 +++ b/packages/client/ui-conversation/src/client/index.ts
-@@ -47,6 +47,7 @@
+@@ -51,6 +51,7 @@ export { ConversationViewRegistry } from './conversation/view-registry.ts'
  export type { ConversationKey } from './locales.ts'
  export type {
    ComposerAttachment, ComposerAttachmentsOwnerProps, ComposerAttachmentsProps,
 +  ComposerFileDropOwnerProps, ComposerFileDropProps,
+   ComposerFileAttachment, ComposerImageAttachment, DraftFileUpload, DraftFileUploads,
    ComposerBarInjected, ComposerBarOwnerProps, ComposerBarProps, ComposerChainProps,
-   ConversationHeaderActionOwnerProps, ConversationHeaderLineageOwnerProps,
-   ConversationInjected, ConversationSessionHeaderInjected, ConversationSessionHeaderSlotProps,
---- a/packages/client/ui-conversation/src/client/skeleton/ConversationRoot.tsx
-+++ b/packages/client/ui-conversation/src/client/skeleton/ConversationRoot.tsx
-@@ -2,7 +2,7 @@
- // chain, AND the composer bar (session-maybe slot) stay mounted across
- // no-session/session transitions — the bar renders inert via owner props.
- 
+   ConversationHeaderActionOwnerProps, ConversationHeaderCornerOwnerProps, ConversationHeaderLineageOwnerProps,
+diff --git a/packages/client/ui-conversation/src/client/skeleton/ConversationContent.tsx b/packages/client/ui-conversation/src/client/skeleton/ConversationContent.tsx
+index adace1c113..f26776a05f 100644
+--- a/packages/client/ui-conversation/src/client/skeleton/ConversationContent.tsx
++++ b/packages/client/ui-conversation/src/client/skeleton/ConversationContent.tsx
+@@ -1,4 +1,4 @@
 -import { useCallback, useEffect, useRef, useState } from 'react'
 +import { useCallback, useEffect, useId, useRef, useState } from 'react'
  import clsx from 'clsx'
  import type { WorkspaceId } from '@deepseek-ai/dsh-workspace/types'
- import type { ConversationSlotProps, InputZone } from '../contract/slots.ts'
-@@ -133,6 +133,7 @@
-   useWorkspaces, useConversation, useInput, useComposerBlock,
-   renderSlot, renderSlotChain, selectWorkspace, t,
- }: ConversationRootProps) {
+ import type { ConversationContentProps, ConversationViewsProps, InputZone } from '../contract/slots.ts'
+@@ -25,6 +25,7 @@ export function ConversationContent(props: ConversationContentProps) {
+     selectWorkspace, t, useFactorySlot,
+   } = props
+   const session = useSession(snapshot => snapshot)
 +  const dropRegionId = useId()
-   const session = useSession(s => s)
-   const pendingInteraction = useSessionPendingInteraction(snapshot =>
-     sessionId === undefined ? undefined : snapshot.get(sessionId))
-@@ -349,6 +350,7 @@
-     rightItems: zone === undefined ? null : renderSlot('conversation.input.right', zone),
-     // Ambient dock under the card shares the composer's width constraint.
-     footer: !hero && zone !== undefined ? renderSlot('conversation.composer.dock', zone) : null,
+   const Views = useFactorySlot('views', ConversationSessionView)
+   const WidthControls = useFactorySlot('widthControls', NoConversationWidthControls)
+   const [body, setBody] = useState<HTMLDivElement | null>(null)
+@@ -138,6 +139,7 @@ export function ConversationContent(props: ConversationContentProps) {
+   // when both hold — picking a workspace is the earlier prerequisite.
+   const blocked = !inert && composerBlock !== undefined
+   const inputBar = renderSlot('conversation.composer.bar', {
 +    dropRegionId,
-   })
- 
-   const composerBar = (
-@@ -378,7 +380,7 @@
-   )
+     variant: hero ? 'hero' : 'composer',
+     ...(inert
+       ? {
+@@ -181,6 +183,7 @@ export function ConversationContent(props: ConversationContentProps) {
  
    return (
--    <div ref={rootResizeRef} className={css.root} data-phase={phase}>
-+    <div id={dropRegionId} ref={rootResizeRef} className={css.root} data-phase={phase}>
-       {sessionId === undefined ? null : renderSlot('conversation.session.header', {})}
-       <div className={css.body}>
-         <div className={css.scrollBody} data-conversation-scroll="">
+     <div
++      id={dropRegionId}
+       ref={setBody}
+       className={clsx(css.body, props.variant === 'embedded' && css.embeddedBody)}
+       data-conversation-content=""
+diff --git a/packages/client/ui-conversation/src/client/skeleton/InputBar.tsx b/packages/client/ui-conversation/src/client/skeleton/InputBar.tsx
+index 319628d266..6c37658c4a 100644
 --- a/packages/client/ui-conversation/src/client/skeleton/InputBar.tsx
 +++ b/packages/client/ui-conversation/src/client/skeleton/InputBar.tsx
-@@ -46,6 +46,7 @@
+@@ -48,7 +48,7 @@ export const InputBar = memo(function InputBar({
+   renderSlot, useBusyEnter, useFileUploads, useNotices, useLexicon, useMenuLauncher,
    useProjection, sessionId, variant, disabled: inert = false, blocked,
    workspacePickerOpen = false, onRequestWorkspace,
-   placeholder, accessory, overlay, leftItems, rightItems, footer,
-+  dropRegionId,
+-  placeholder, accessory,
++  placeholder, accessory, dropRegionId,
  }: InputBarProps) {
    const input = useInput(s => s)
    const notice = useNotices(s => s)
-@@ -395,12 +396,18 @@
+@@ -375,14 +375,20 @@ export const InputBar = memo(function InputBar({
          {accessory !== undefined && <div className={css.accessory}>{accessory}</div>}
          {renderSlot('conversation.input.attachments', {
            attachments,
-+          onRemoveImage: (id) => { removeImage?.(id) },
-+        })}
-+        {renderSlot('conversation.input.fileDrop', {
-+          dropRegionId,
-           canAcceptDrop,
-           onAddImages: intakeImages,
--          onRemoveImage: (id) => { removeImage?.(id) },
+-          canAcceptDrop,
+-          onAddFiles: intakeFiles,
+           onRemoveAttachment: (id) => { removeAttachment?.(id) },
+           uploads,
+           onRetryFile: (id) => { retryFileUpload?.(id) },
 -          dropLimits: imageLimits === undefined ? undefined : {
 -            count: imageLimits.maxImagesPerMessage,
 -            size: imageSizeText(imageLimits.maxImageBytes),
++        })}
++        {renderSlot('conversation.input.fileDrop', {
++          dropRegionId,
++          canAcceptDrop,
++          onAddFiles: intakeFiles,
 +          labels: {
-+            title: t(canAcceptDrop ? 'image.dropTitle' : 'image.dropBlocked'),
-+            desc: !canAcceptDrop || imageLimits === undefined ? undefined : t('image.dropDesc', {
++            title: t(canAcceptDrop ? 'attachment.dropTitle' : 'attachment.dropBlocked'),
++            desc: !canAcceptDrop || imageLimits === undefined ? undefined : t('attachment.dropDesc', {
 +              count: imageLimits.maxImagesPerMessage,
 +              size: imageSizeText(imageLimits.maxImageBytes),
 +            }),
            },
          })}
          {/* One scrollport, one text surface: the contenteditable grows with
+diff --git a/packages/client/ui-conversation/tests/input-bar.client.spec.tsx b/packages/client/ui-conversation/tests/input-bar.client.spec.tsx
+index 6d3f4dfc88..4a36024553 100644
 --- a/packages/client/ui-conversation/tests/input-bar.client.spec.tsx
 +++ b/packages/client/ui-conversation/tests/input-bar.client.spec.tsx
-@@ -24,7 +24,7 @@
+@@ -26,7 +26,7 @@ import type { SubmitOutcome } from '../src/client/contract/input.ts'
  import { SessionInputShell } from '../src/client/input/facade.ts'
  import { $replaceDetectSpanWithText, $selectDetectSpan } from '../src/client/input/editor/span-map.ts'
  import type {
--  ComposerAttachment, ComposerAttachmentsOwnerProps,
-+  ComposerAttachment, ComposerAttachmentsOwnerProps, ComposerFileDropOwnerProps,
+-  ComposerAttachment, ComposerAttachmentsOwnerProps, DraftFileUploads,
++  ComposerAttachment, ComposerAttachmentsOwnerProps, ComposerFileDropOwnerProps, DraftFileUploads,
  } from '../src/client/contract/slots.ts'
  import type { DraftAttachmentId } from '../src/client/contract/input.ts'
  import { InputBar } from '../src/client/skeleton/InputBar.tsx'
-@@ -226,6 +226,12 @@
-   throw new Error('attachment slot was not rendered')
+@@ -247,6 +247,12 @@ function bench(over?: BenchOptions) {
+   }
  }
  
 +function fileDropOwner(slotCalls: readonly { key: string; owner: unknown }[]): ComposerFileDropOwnerProps {
@@ -736,93 +961,396 @@
 +  return call.owner as ComposerFileDropOwnerProps
 +}
 +
- /** The state's placeholder copy (the textarea.placeholder equivalent; the visible layer renders it only while empty). */
- function placeholderOf(container: HTMLElement): string {
-   return container.querySelector('[data-composer-input]')?.getAttribute('data-placeholder') ?? ''
-@@ -271,7 +277,7 @@
+ function attachmentOwner(slotCalls: readonly { key: string; owner: unknown }[]): ComposerAttachmentsOwnerProps {
+   for (let i = slotCalls.length - 1; i >= 0; i -= 1) {
+     const call = slotCalls[i]
+@@ -331,6 +337,15 @@ describe('composer placeholder visibility', () => {
+ })
+ 
+ describe('image draft rail', () => {
++  it('forwards the Conversation region identity only to the optional drop adapter', () => {
++    const result = bench()
++    result.view.rerender(<InputBar {...result.props} dropRegionId="conversation-region" />)
++    expect(fileDropOwner(result.slotCalls).dropRegionId).toBe('conversation-region')
++    expect(attachmentOwner(result.slotCalls)).not.toHaveProperty('onAddFiles')
++    result.view.rerender(<InputBar {...result.props} />)
++    expect(fileDropOwner(result.slotCalls).dropRegionId).toBeUndefined()
++  })
++
+   it('collects clipboard files while preserving text from a mixed paste', async () => {
+     const addFiles = vi.fn(() => null)
+     const { textarea, shell } = bench({ addFiles })
+@@ -360,7 +375,7 @@ describe('image draft rail', () => {
      }
      const png = (bytes: number, name: string) => new File([new ArrayBuffer(bytes)], name, { type: 'image/png' })
      const intake = (result: ReturnType<typeof bench>, files: File[]) => {
--      act(() => { attachmentOwner(result.slotCalls).onAddImages(files) })
-+      act(() => { fileDropOwner(result.slotCalls).onAddImages(files) })
+-      act(() => { attachmentOwner(result.slotCalls).onAddFiles(files) })
++      act(() => { fileDropOwner(result.slotCalls).onAddFiles(files) })
      }
      // Count: three at once over a two-image limit → the whole batch refused.
-     const overCount = bench({ addImages: vi.fn(() => null), imageLimits: limits })
-@@ -319,12 +325,12 @@
+     const overCount = bench({ addFiles: vi.fn(() => null), imageLimits: limits })
+@@ -408,12 +423,12 @@ describe('image draft rail', () => {
        new File([new ArrayBuffer(64)], 'a.pdf', { type: 'application/pdf' }),
        new File([new ArrayBuffer(64)], 'b.pdf', { type: 'application/pdf' }),
      ]
--    act(() => { attachmentOwner(result.slotCalls).onAddImages(files) })
-+    act(() => { fileDropOwner(result.slotCalls).onAddImages(files) })
-     expect(addImages).toHaveBeenCalledWith(files)
+-    act(() => { attachmentOwner(result.slotCalls).onAddFiles(files) })
++    act(() => { fileDropOwner(result.slotCalls).onAddFiles(files) })
+     expect(addFiles).toHaveBeenCalledWith(files)
      expect(result.view.getByRole('alert').textContent).toContain('仅支持 PNG、JPG、WebP、GIF 格式的图片')
    })
  
 -  it('projects display-ready limits into the attachment slot', () => {
 +  it('projects localized limits into the file-drop slot', () => {
      const result = bench({
-       addImages: vi.fn(() => null),
+       addFiles: vi.fn(() => null),
        imageLimits: {
-@@ -336,7 +342,7 @@
+@@ -425,7 +440,10 @@ describe('image draft rail', () => {
          mediaTypes: ['image/png'] as const,
        },
      })
 -    expect(attachmentOwner(result.slotCalls).dropLimits).toEqual({ count: 20, size: '5MB' })
-+    expect(fileDropOwner(result.slotCalls).labels).toEqual({ title: '图片拖动到此处即可添加', desc: '最多 20 张，每张 5MB' })
++    expect(fileDropOwner(result.slotCalls).labels).toEqual({
++      title: zh['attachment.dropTitle'],
++      desc: makeTranslate(zh)('attachment.dropDesc', { count: 20, size: '5MB' }),
++    })
    })
  
    it('announces server attachment rejections as product copy, other codes as developer text', () => {
-@@ -368,9 +374,9 @@
+@@ -456,9 +474,9 @@ describe('image draft rail', () => {
      expect(other.view.getByRole('alert').textContent).toContain('boom (gateway/internal)')
    })
  
 -  it('marks the attachment slot unavailable while the composer is locked', () => {
 +  it('marks the file-drop slot unavailable while the composer is locked', () => {
-     const result = bench({ addImages: vi.fn(() => null), inert: true })
+     const result = bench({ addFiles: vi.fn(() => null), inert: true })
 -    expect(attachmentOwner(result.slotCalls).canAcceptDrop).toBe(false)
 +    expect(fileDropOwner(result.slotCalls).canAcceptDrop).toBe(false)
    })
  
    it('sends an image-only draft and exposes removal through the attachment slot', async () => {
-@@ -439,11 +445,11 @@
+@@ -527,11 +545,11 @@ describe('image draft rail', () => {
      }
    })
  
 -  it('announces a rejected attachment-slot intake through the same toast', () => {
 +  it('announces a rejected file-drop intake through the same toast', () => {
-     const addImages = vi.fn(() => '图片读取服务不可用')
-     const result = bench({ addImages })
+     const addFiles = vi.fn(() => '图片读取服务不可用')
+     const result = bench({ addFiles })
      act(() => {
--      attachmentOwner(result.slotCalls).onAddImages([
-+      fileDropOwner(result.slotCalls).onAddImages([
+-      attachmentOwner(result.slotCalls).onAddFiles([
++      fileDropOwner(result.slotCalls).onAddFiles([
          new File([Uint8Array.of(1)], 'x.png', { type: 'image/png' }),
        ])
      })
-@@ -1300,7 +1306,7 @@
+@@ -968,7 +986,7 @@ describe('running and lock semantics', () => {
+     expect(interruptButton).not.toBeNull()
+     expect(textarea.getAttribute('aria-disabled')).not.toBe('true')
+     expect(view.container.querySelector<HTMLInputElement>('input[type="file"]')?.disabled).toBe(true)
+-    expect(attachmentOwner(slotCalls).canAcceptDrop).toBe(false)
++    expect(fileDropOwner(slotCalls).canAcceptDrop).toBe(false)
+     const click = vi.spyOn(HTMLInputElement.prototype, 'click')
+     onTestFinished(() => { click.mockRestore() })
+     expect(shell.canPickFiles()).toBe(false)
+@@ -1009,7 +1027,7 @@ describe('running and lock semantics', () => {
+     const added = vi.fn(() => null)
+     const { view, slotCalls, shell } = bench({ ...projection, addFiles: added })
+     expect(view.container.querySelector<HTMLInputElement>('input[type="file"]')?.disabled).toBe(false)
+-    expect(attachmentOwner(slotCalls).canAcceptDrop).toBe(true)
++    expect(fileDropOwner(slotCalls).canAcceptDrop).toBe(true)
+     // The menu's File row opens the hidden input through the bound picker.
+     const click = vi.spyOn(HTMLInputElement.prototype, 'click')
+     onTestFinished(() => { click.mockRestore() })
+@@ -1608,7 +1626,7 @@ describe('command launcher chrome and control seats', () => {
      // Every seat dispatched, nothing rendered (render passes may repeat; the
      // seat set is the contract).
      expect([...new Set(slotCalls.map(c => c.key))]).toEqual([
--      'conversation.input.attachments', 'conversation.input.plan', 'conversation.input.model',
-+      'conversation.input.attachments', 'conversation.input.fileDrop', 'conversation.input.plan', 'conversation.input.model',
+-      'conversation.input.overlay', 'conversation.input.attachments',
++      'conversation.input.overlay', 'conversation.input.attachments', 'conversation.input.fileDrop',
+       'conversation.input.permission', 'conversation.input.plan', 'conversation.input.left',
+       'conversation.input.right', 'conversation.input.model',
+       'conversation.composer.dock',
+@@ -1657,12 +1675,12 @@ describe('command launcher chrome and control seats', () => {
      ])
-     expect(view.queryByLabelText('Plan mode')).toBeNull()
-     expect(view.queryByLabelText('Model')).toBeNull()
-@@ -1466,14 +1472,14 @@
-     expect(view.getByTestId('plan-entry')).toBeTruthy()
-     expect(view.getByTestId('model-entry')).toBeTruthy()
-     // The bar hands its chrome disable state to the filling entry.
--    const controls = slotCalls.filter(call => call.key !== 'conversation.input.attachments')
-+    const controls = slotCalls.filter(call => call.key === 'conversation.input.plan' || call.key === 'conversation.input.model')
+     const controls = slotCalls.filter(call => controlKeys.has(call.key))
      expect(controls.every(c => (c.owner as { locked: boolean }).locked)).toBe(true)
 -    expect(attachmentOwner(slotCalls).canAcceptDrop).toBe(false)
 +    expect(fileDropOwner(slotCalls).canAcceptDrop).toBe(false)
      cleanup()
      const live = bench({ running: true })
--    const liveControls = live.slotCalls.filter(call => call.key !== 'conversation.input.attachments')
-+    const liveControls = live.slotCalls.filter(call => call.key === 'conversation.input.plan' || call.key === 'conversation.input.model')
+     const liveControls = live.slotCalls.filter(call => controlKeys.has(call.key))
      expect(liveControls.every(c => !(c.owner as { locked: boolean }).locked)).toBe(true)
 -    expect(attachmentOwner(live.slotCalls).canAcceptDrop).toBe(true)
 +    expect(fileDropOwner(live.slotCalls).canAcceptDrop).toBe(true)
    })
  
-   it('disabled locks the Access chip and command launcher (running does not)', () => {
+   it('disabled locks the command launcher while running does not', () => {
+diff --git a/packages/extensions/cordis-client-runner/src/client/slot-catalog.ts b/packages/extensions/cordis-client-runner/src/client/slot-catalog.ts
+index 0caa5b38bf..62e6ec7a1a 100644
+--- a/packages/extensions/cordis-client-runner/src/client/slot-catalog.ts
++++ b/packages/extensions/cordis-client-runner/src/client/slot-catalog.ts
+@@ -406,7 +406,7 @@ export const CLIENT_SLOT_API: readonly ClientSlotEntry[] = [
+     ],
+     replaceRisk: 'none',
+     example: 'return {\n  inject: [\'slots\'],\n  apply(ctx) {\n    ctx.slots.inject(\'conversation.composer\', () => ctx.slots.register(\n      { name: \'conversation.composer\', select: owner => null },\n      () => React.createElement(\'div\', null, \'hello\'),\n    ))\n  },\n}',
+-    source: 'packages/client/ui-conversation/src/client/contract/slots.ts:180',
++    source: 'packages/client/ui-conversation/src/client/contract/slots.ts:186',
+   },
+   {
+     key: 'conversation.composer.bar',
+@@ -416,7 +416,7 @@ export const CLIENT_SLOT_API: readonly ClientSlotEntry[] = [
+     doc: 'Resident composer body, including the no-Session inert state.',
+     registerOptions: [],
+     ownerProps: [
+-      '/** Owner share of the resident composer bar. */\nexport interface ComposerBarOwnerProps {\n  /** Hero uses centered placement; composer uses the active bottom placement. */\n  variant: \'hero\' | \'composer\'\n  /** A feature-owned reason that makes message input inert while leaving model selection live. */\n  blocked?: { readonly reason: string }\n  /** Lock all message actions while preserving the resident composer surface. */\n  disabled?: boolean\n  /** Whether the shared Workspace picker is expanded. */\n  workspacePickerOpen?: boolean\n  /** Open the Workspace picker from the inert composer surface. */\n  onRequestWorkspace?: () => void\n  placeholder?: string\n  /** Optional content rendered above the composer surface. */\n  accessory?: ReactNode\n}',
++      '/** Owner share of the resident composer bar. */\nexport interface ComposerBarOwnerProps {\n  /** Mounted Conversation content element available to optional drop adapters. */\n  dropRegionId?: string | undefined\n  /** Hero uses centered placement; composer uses the active bottom placement. */\n  variant: \'hero\' | \'composer\'\n  /** A feature-owned reason that makes message input inert while leaving model selection live. */\n  blocked?: { readonly reason: string }\n  /** Lock all message actions while preserving the resident composer surface. */\n  disabled?: boolean\n  /** Whether the shared Workspace picker is expanded. */\n  workspacePickerOpen?: boolean\n  /** Open the Workspace picker from the inert composer surface. */\n  onRequestWorkspace?: () => void\n  placeholder?: string\n  /** Optional content rendered above the composer surface. */\n  accessory?: ReactNode\n}',
+     ],
+     ownerPropsReferences: [
+       'Workspace',
+@@ -445,7 +445,7 @@ export const CLIENT_SLOT_API: readonly ClientSlotEntry[] = [
+     ],
+     replaceRisk: 'shadows-shipped-ui',
+     example: 'return {\n  inject: [\'slots\'],\n  apply(ctx) {\n    ctx.slots.inject(\'conversation.composer.bar\', () => ctx.slots.register(\n      { name: \'conversation.composer.bar\' },\n      () => React.createElement(\'div\', null, \'hello\'),\n    ))\n  },\n}',
+-    source: 'packages/client/ui-conversation/src/client/contract/slots.ts:198',
++    source: 'packages/client/ui-conversation/src/client/contract/slots.ts:204',
+   },
+   {
+     key: 'conversation.composer.dock',
+@@ -501,7 +501,7 @@ export const CLIENT_SLOT_API: readonly ClientSlotEntry[] = [
+     ],
+     replaceRisk: 'none',
+     example: 'return {\n  inject: [\'slots\'],\n  apply(ctx) {\n    ctx.slots.inject(\'conversation.composer.dock\', () => ctx.slots.register(\n      { name: \'conversation.composer.dock\', id: \'my-entry\', order: 100, label: \'My entry\' },\n      () => React.createElement(\'div\', null, \'hello\'),\n    ))\n  },\n}',
+-    source: 'packages/client/ui-conversation/src/client/contract/slots.ts:192',
++    source: 'packages/client/ui-conversation/src/client/contract/slots.ts:198',
+   },
+   {
+     key: 'conversation.hero.agentPreset',
+@@ -538,7 +538,7 @@ export const CLIENT_SLOT_API: readonly ClientSlotEntry[] = [
+     ],
+     replaceRisk: 'shadows-shipped-ui',
+     example: 'return {\n  inject: [\'slots\'],\n  apply(ctx) {\n    ctx.slots.inject(\'conversation.hero.agentPreset\', () => ctx.slots.register(\n      { name: \'conversation.hero.agentPreset\' },\n      () => React.createElement(\'div\', null, \'hello\'),\n    ))\n  },\n}',
+-    source: 'packages/client/ui-conversation/src/client/contract/slots.ts:186',
++    source: 'packages/client/ui-conversation/src/client/contract/slots.ts:192',
+   },
+   {
+     key: 'conversation.hero.brand.mark',
+@@ -567,7 +567,7 @@ export const CLIENT_SLOT_API: readonly ClientSlotEntry[] = [
+     occupants: [],
+     replaceRisk: 'none',
+     example: 'return {\n  inject: [\'slots\'],\n  apply(ctx) {\n    ctx.slots.inject(\'conversation.hero.brand.mark\', () => ctx.slots.register(\n      { name: \'conversation.hero.brand.mark\' },\n      () => React.createElement(\'div\', null, \'hello\'),\n    ))\n  },\n}',
+-    source: 'packages/client/ui-conversation/src/client/contract/slots.ts:184',
++    source: 'packages/client/ui-conversation/src/client/contract/slots.ts:190',
+   },
+   {
+     key: 'conversation.hero.workspace',
+@@ -600,7 +600,7 @@ export const CLIENT_SLOT_API: readonly ClientSlotEntry[] = [
+     ],
+     replaceRisk: 'shadows-shipped-ui',
+     example: 'return {\n  inject: [\'slots\'],\n  apply(ctx) {\n    ctx.slots.inject(\'conversation.hero.workspace\', () => ctx.slots.register(\n      { name: \'conversation.hero.workspace\' },\n      () => React.createElement(\'div\', null, \'hello\'),\n    ))\n  },\n}',
+-    source: 'packages/client/ui-conversation/src/client/contract/slots.ts:182',
++    source: 'packages/client/ui-conversation/src/client/contract/slots.ts:188',
+   },
+   {
+     key: 'conversation.hero.workspace.directoryFlow',
+@@ -638,11 +638,11 @@ export const CLIENT_SLOT_API: readonly ClientSlotEntry[] = [
+     key: 'conversation.input.attachments',
+     kind: 'single',
+     scope: 'session-maybe',
+-    summary: 'Optional draft-attachment rail and drop target.',
+-    doc: 'Optional draft-attachment rail and drop target.',
++    summary: 'Optional draft-attachment rail and original-image preview.',
++    doc: 'Optional draft-attachment rail and original-image preview.',
+     registerOptions: [],
+     ownerProps: [
+-      '/** Input state handed to the optional attachment presentation plugin. */\nexport interface ComposerAttachmentsOwnerProps {\n  /** Browser-owned draft attachments in input order. */\n  attachments: readonly ComposerAttachment[]\n  /** Whether a document-level file drop may add attachments now. */\n  canAcceptDrop: boolean\n  /** Add one dropped batch through the composer\'s validation path. */\n  onAddFiles: (files: readonly File[]) => void\n  /** Remove one draft attachment through the Conversation service. */\n  onRemoveAttachment: (id: DraftAttachmentId) => void\n  /** Current per-draft upload states for file-kind attachments. */\n  uploads: DraftFileUploads\n  /** Restart one failed file upload. */\n  onRetryFile: (id: DraftAttachmentId) => void\n  /** Display-ready limits for the drop invitation. */\n  dropLimits?: { readonly count: number; readonly size: string } | undefined\n}',
++      '/** Input state handed to the optional attachment presentation plugin. */\nexport interface ComposerAttachmentsOwnerProps {\n  /** Browser-owned draft attachments in input order. */\n  attachments: readonly ComposerAttachment[]\n  /** Remove one draft attachment through the Conversation service. */\n  onRemoveAttachment: (id: DraftAttachmentId) => void\n  /** Current per-draft upload states for file-kind attachments. */\n  uploads: DraftFileUploads\n  /** Restart one failed file upload. */\n  onRetryFile: (id: DraftAttachmentId) => void\n}',
+     ],
+     ownerPropsReferences: [
+       'ComposerAttachment',
+@@ -673,7 +673,7 @@ export const CLIENT_SLOT_API: readonly ClientSlotEntry[] = [
+     ],
+     replaceRisk: 'shadows-shipped-ui',
+     example: 'return {\n  inject: [\'slots\'],\n  apply(ctx) {\n    ctx.slots.inject(\'conversation.input.attachments\', () => ctx.slots.register(\n      { name: \'conversation.input.attachments\' },\n      () => React.createElement(\'div\', null, \'hello\'),\n    ))\n  },\n}',
+-    source: 'packages/client/ui-conversation/src/client/contract/slots.ts:200',
++    source: 'packages/client/ui-conversation/src/client/contract/slots.ts:206',
+   },
+   {
+     key: 'conversation.input.dock',
+@@ -736,7 +736,42 @@ export const CLIENT_SLOT_API: readonly ClientSlotEntry[] = [
+     ],
+     replaceRisk: 'none',
+     example: 'return {\n  inject: [\'slots\'],\n  apply(ctx) {\n    ctx.slots.inject(\'conversation.input.dock\', () => ctx.slots.register(\n      { name: \'conversation.input.dock\', id: \'my-entry\', order: 100, label: \'My entry\' },\n      () => React.createElement(\'div\', null, \'hello\'),\n    ))\n  },\n}',
+-    source: 'packages/client/ui-conversation/src/client/contract/slots.ts:188',
++    source: 'packages/client/ui-conversation/src/client/contract/slots.ts:194',
++  },
++  {
++    key: 'conversation.input.fileDrop',
++    kind: 'single',
++    scope: 'session-maybe',
++    summary: 'Optional region-based file-drop routing and hover presentation.',
++    doc: 'Optional region-based file-drop routing and hover presentation.',
++    registerOptions: [],
++    ownerProps: [
++      '/** Input state handed to an optional region-based file-drop adapter. */\nexport interface ComposerFileDropOwnerProps {\n  /** Mounted Conversation content element; absent for standalone composer mounts. */\n  dropRegionId?: string | undefined\n  /** Whether the composer currently accepts dropped files. */\n  canAcceptDrop: boolean\n  /** Add one batch through the same validation and upload path as the file picker. */\n  onAddFiles: (files: readonly File[]) => void\n  /** Invitation and image limits resolved by the Conversation locale owner. */\n  labels: { readonly title: string; readonly desc?: string | undefined }\n}',
++    ],
++    ownerPropsReferences: [],
++    standardProps: [
++      'useResource: UseResource',
++      'useWorkspaces: SnapshotSelectorHook<WorkspaceSnapshot>',
++      'usePanelInfo: UsePanelInfo',
++      'useSessions: UseSessions',
++      'useSessionStatus: UseSessionStatus',
++      'useSessionRetainInfo: UseSessionRetainInfo',
++      'useWorkspaces: SnapshotSelectorHook<WorkspaceSnapshot>',
++      'useConversation: MaybeSnapshotSelectorHook<ConversationSnapshot>',
++      'useInput: MaybeSnapshotSelectorHook<InputState>',
++      'inputActions: InputActions | undefined',
++      'useSession: MaybeSnapshotSelectorHook<SessionSnapshot>',
++      'sessionId: SessionId | undefined',
++      'useProjection: UseProjection',
++    ],
++    keyDomain: '',
++    hookContext: '',
++    slotInject: '',
++    declaredBy: 'an entry in \'conversation.composer.bar\' (client-ui-conversation), so it exists while that entry is mounted',
++    occupants: [],
++    replaceRisk: 'none',
++    example: 'return {\n  inject: [\'slots\'],\n  apply(ctx) {\n    ctx.slots.inject(\'conversation.input.fileDrop\', () => ctx.slots.register(\n      { name: \'conversation.input.fileDrop\' },\n      () => React.createElement(\'div\', null, \'hello\'),\n    ))\n  },\n}',
++    source: 'packages/client/ui-conversation/src/client/contract/slots.ts:212',
+   },
+   {
+     key: 'conversation.input.left',
+@@ -790,7 +825,7 @@ export const CLIENT_SLOT_API: readonly ClientSlotEntry[] = [
+     occupants: [],
+     replaceRisk: 'none',
+     example: 'return {\n  inject: [\'slots\'],\n  apply(ctx) {\n    ctx.slots.inject(\'conversation.input.left\', () => ctx.slots.register(\n      { name: \'conversation.input.left\', id: \'my-entry\', order: 100, label: \'My entry\' },\n      () => React.createElement(\'div\', null, \'hello\'),\n    ))\n  },\n}',
+-    source: 'packages/client/ui-conversation/src/client/contract/slots.ts:194',
++    source: 'packages/client/ui-conversation/src/client/contract/slots.ts:200',
+   },
+   {
+     key: 'conversation.input.model',
+@@ -829,7 +864,7 @@ export const CLIENT_SLOT_API: readonly ClientSlotEntry[] = [
+     ],
+     replaceRisk: 'shadows-shipped-ui',
+     example: 'return {\n  inject: [\'slots\'],\n  apply(ctx) {\n    ctx.slots.inject(\'conversation.input.model\', () => ctx.slots.register(\n      { name: \'conversation.input.model\' },\n      () => React.createElement(\'div\', null, \'hello\'),\n    ))\n  },\n}',
+-    source: 'packages/client/ui-conversation/src/client/contract/slots.ts:210',
++    source: 'packages/client/ui-conversation/src/client/contract/slots.ts:222',
+   },
+   {
+     key: 'conversation.input.overlay',
+@@ -887,7 +922,7 @@ export const CLIENT_SLOT_API: readonly ClientSlotEntry[] = [
+     ],
+     replaceRisk: 'none',
+     example: 'return {\n  inject: [\'slots\'],\n  apply(ctx) {\n    ctx.slots.inject(\'conversation.input.overlay\', () => ctx.slots.register(\n      { name: \'conversation.input.overlay\', id: \'my-entry\', order: 100, label: \'My entry\' },\n      () => React.createElement(\'div\', null, \'hello\'),\n    ))\n  },\n}',
+-    source: 'packages/client/ui-conversation/src/client/contract/slots.ts:190',
++    source: 'packages/client/ui-conversation/src/client/contract/slots.ts:196',
+   },
+   {
+     key: 'conversation.input.permission',
+@@ -926,7 +961,7 @@ export const CLIENT_SLOT_API: readonly ClientSlotEntry[] = [
+     ],
+     replaceRisk: 'shadows-shipped-ui',
+     example: 'return {\n  inject: [\'slots\'],\n  apply(ctx) {\n    ctx.slots.inject(\'conversation.input.permission\', () => ctx.slots.register(\n      { name: \'conversation.input.permission\' },\n      () => React.createElement(\'div\', null, \'hello\'),\n    ))\n  },\n}',
+-    source: 'packages/client/ui-conversation/src/client/contract/slots.ts:208',
++    source: 'packages/client/ui-conversation/src/client/contract/slots.ts:220',
+   },
+   {
+     key: 'conversation.input.plan',
+@@ -965,7 +1000,7 @@ export const CLIENT_SLOT_API: readonly ClientSlotEntry[] = [
+     ],
+     replaceRisk: 'shadows-shipped-ui',
+     example: 'return {\n  inject: [\'slots\'],\n  apply(ctx) {\n    ctx.slots.inject(\'conversation.input.plan\', () => ctx.slots.register(\n      { name: \'conversation.input.plan\' },\n      () => React.createElement(\'div\', null, \'hello\'),\n    ))\n  },\n}',
+-    source: 'packages/client/ui-conversation/src/client/contract/slots.ts:206',
++    source: 'packages/client/ui-conversation/src/client/contract/slots.ts:218',
+   },
+   {
+     key: 'conversation.input.right',
+@@ -1019,7 +1054,7 @@ export const CLIENT_SLOT_API: readonly ClientSlotEntry[] = [
+     occupants: [],
+     replaceRisk: 'none',
+     example: 'return {\n  inject: [\'slots\'],\n  apply(ctx) {\n    ctx.slots.inject(\'conversation.input.right\', () => ctx.slots.register(\n      { name: \'conversation.input.right\', id: \'my-entry\', order: 100, label: \'My entry\' },\n      () => React.createElement(\'div\', null, \'hello\'),\n    ))\n  },\n}',
+-    source: 'packages/client/ui-conversation/src/client/contract/slots.ts:196',
++    source: 'packages/client/ui-conversation/src/client/contract/slots.ts:202',
+   },
+   {
+     key: 'conversation.message.images',
+@@ -1157,7 +1192,7 @@ export const CLIENT_SLOT_API: readonly ClientSlotEntry[] = [
+     ],
+     replaceRisk: 'shadows-shipped-ui',
+     example: 'return {\n  inject: [\'slots\'],\n  apply(ctx) {\n    ctx.slots.inject(\'conversation.session\', () => ctx.slots.register(\n      { name: \'conversation.session\' },\n      () => React.createElement(\'div\', null, \'hello\'),\n    ))\n  },\n}',
+-    source: 'packages/client/ui-conversation/src/client/contract/slots.ts:129',
++    source: 'packages/client/ui-conversation/src/client/contract/slots.ts:135',
+   },
+   {
+     key: 'conversation.session.header',
+@@ -1194,7 +1229,7 @@ export const CLIENT_SLOT_API: readonly ClientSlotEntry[] = [
+     ],
+     replaceRisk: 'shadows-shipped-ui',
+     example: 'return {\n  inject: [\'slots\'],\n  apply(ctx) {\n    ctx.slots.inject(\'conversation.session.header\', () => ctx.slots.register(\n      { name: \'conversation.session.header\' },\n      () => React.createElement(\'div\', null, \'hello\'),\n    ))\n  },\n}',
+-    source: 'packages/client/ui-conversation/src/client/contract/slots.ts:135',
++    source: 'packages/client/ui-conversation/src/client/contract/slots.ts:141',
+   },
+   {
+     key: 'conversation.session.header.actions',
+@@ -1256,7 +1291,7 @@ export const CLIENT_SLOT_API: readonly ClientSlotEntry[] = [
+     ],
+     replaceRisk: 'none',
+     example: 'return {\n  inject: [\'slots\'],\n  apply(ctx) {\n    ctx.slots.inject(\'conversation.session.header.actions\', () => ctx.slots.register(\n      { name: \'conversation.session.header.actions\', id: \'my-entry\', order: 100, label: \'My entry\' },\n      () => React.createElement(\'div\', null, \'hello\'),\n    ))\n  },\n}',
+-    source: 'packages/client/ui-conversation/src/client/contract/slots.ts:143',
++    source: 'packages/client/ui-conversation/src/client/contract/slots.ts:149',
+   },
+   {
+     key: 'conversation.session.header.corner',
+@@ -1295,7 +1330,7 @@ export const CLIENT_SLOT_API: readonly ClientSlotEntry[] = [
+     ],
+     replaceRisk: 'shadows-shipped-ui',
+     example: 'return {\n  inject: [\'slots\'],\n  apply(ctx) {\n    ctx.slots.inject(\'conversation.session.header.corner\', () => ctx.slots.register(\n      { name: \'conversation.session.header.corner\' },\n      () => React.createElement(\'div\', null, \'hello\'),\n    ))\n  },\n}',
+-    source: 'packages/client/ui-conversation/src/client/contract/slots.ts:172',
++    source: 'packages/client/ui-conversation/src/client/contract/slots.ts:178',
+   },
+   {
+     key: 'conversation.session.header.leading',
+@@ -1334,7 +1369,7 @@ export const CLIENT_SLOT_API: readonly ClientSlotEntry[] = [
+     ],
+     replaceRisk: 'shadows-shipped-ui',
+     example: 'return {\n  inject: [\'slots\'],\n  apply(ctx) {\n    ctx.slots.inject(\'conversation.session.header.leading\', () => ctx.slots.register(\n      { name: \'conversation.session.header.leading\' },\n      () => React.createElement(\'div\', null, \'hello\'),\n    ))\n  },\n}',
+-    source: 'packages/client/ui-conversation/src/client/contract/slots.ts:161',
++    source: 'packages/client/ui-conversation/src/client/contract/slots.ts:167',
+   },
+   {
+     key: 'conversation.session.header.lineage',
+@@ -1375,7 +1410,7 @@ export const CLIENT_SLOT_API: readonly ClientSlotEntry[] = [
+     ],
+     replaceRisk: 'shadows-shipped-ui',
+     example: 'return {\n  inject: [\'slots\'],\n  apply(ctx) {\n    ctx.slots.inject(\'conversation.session.header.lineage\', () => ctx.slots.register(\n      { name: \'conversation.session.header.lineage\' },\n      () => React.createElement(\'div\', null, \'hello\'),\n    ))\n  },\n}',
+-    source: 'packages/client/ui-conversation/src/client/contract/slots.ts:137',
++    source: 'packages/client/ui-conversation/src/client/contract/slots.ts:143',
+   },
+   {
+     key: 'conversation.session.header.utilities',
+@@ -1434,7 +1469,7 @@ export const CLIENT_SLOT_API: readonly ClientSlotEntry[] = [
+     ],
+     replaceRisk: 'none',
+     example: 'return {\n  inject: [\'slots\'],\n  apply(ctx) {\n    ctx.slots.inject(\'conversation.session.header.utilities\', () => ctx.slots.register(\n      { name: \'conversation.session.header.utilities\', id: \'my-entry\', order: 100, label: \'My entry\' },\n      () => React.createElement(\'div\', null, \'hello\'),\n    ))\n  },\n}',
+-    source: 'packages/client/ui-conversation/src/client/contract/slots.ts:149',
++    source: 'packages/client/ui-conversation/src/client/contract/slots.ts:155',
+   },
+   {
+     key: 'conversation.trajectory.images',
+@@ -1538,7 +1573,7 @@ export const CLIENT_SLOT_API: readonly ClientSlotEntry[] = [
+     ],
+     replaceRisk: 'none',
+     example: 'return {\n  inject: [\'slots\'],\n  apply(ctx) {\n    ctx.slots.inject(\'conversation.view\', () => ctx.slots.register(\n      { name: \'conversation.view\', id: \'my-entry\', order: 100, label: \'My entry\' },\n      () => React.createElement(\'div\', null, \'hello\'),\n    ))\n  },\n}',
+-    source: 'packages/client/ui-conversation/src/client/contract/slots.ts:178',
++    source: 'packages/client/ui-conversation/src/client/contract/slots.ts:184',
+   },
+   {
+     key: 'main',
+@@ -1610,7 +1645,7 @@ export const CLIENT_SLOT_API: readonly ClientSlotEntry[] = [
+     ],
+     replaceRisk: 'shadows-shipped-ui',
+     example: 'return {\n  inject: [\'slots\'],\n  apply(ctx) {\n    ctx.slots.inject(\'main.conversation\', () => ctx.slots.register(\n      { name: \'main.conversation\' },\n      () => React.createElement(\'div\', null, \'hello\'),\n    ))\n  },\n}',
+-    source: 'packages/client/ui-conversation/src/client/contract/slots.ts:127',
++    source: 'packages/client/ui-conversation/src/client/contract/slots.ts:133',
+   },
+   {
+     key: 'plugins.bundle.config',
