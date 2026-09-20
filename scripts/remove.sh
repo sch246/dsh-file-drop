@@ -5,12 +5,15 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 case "${1:---check}" in
   --check) bash "$ROOT/scripts/inspect.sh" ;;
   --remove)
-    node "$ROOT/scripts/host-patch.mjs" --check
+    host_state="$(node "$ROOT/scripts/host-patch.mjs" --check)"
+    printf '%s\n' "$host_state"
     node "$ROOT/scripts/profile-state.mjs" --remove
     node "$ROOT/scripts/host-patch.mjs" --remove
-    bash "$ROOT/scripts/build-host-adapter.sh"
+    if [[ "$host_state" == 'file-drop: Host adapter applied' ]]; then
+      bash "$ROOT/scripts/build-host-adapter.sh"
+    fi
     bash "$ROOT/scripts/inspect.sh"
-    echo 'file-drop: removed on disk and restored owned Host baseline; service activation is separate.'
+    echo 'file-drop: removed from the profile; plugin-owned Host changes were reversed when present and any external adapter was retained; service activation is separate.'
     ;;
   *) echo 'usage: remove.sh [--check|--remove]' >&2; exit 2 ;;
 esac

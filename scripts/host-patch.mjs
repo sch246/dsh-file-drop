@@ -66,11 +66,12 @@ export function managePatch({ checkout, patchPath, mode = 'check' }) {
     const forward = accepts(hostRoot, patch, false)
     const reverse = accepts(hostRoot, patch, true)
     if (receipt === undefined) {
+      if (reverse && !forward) return { status: 'present-external', receipt }
+      if (!forward || reverse) throw new Error('file-drop: Host adapter is unowned or has drifted; refusing adoption')
       const hostHead = git(hostRoot, ['rev-parse', 'HEAD'])
       if (hostHead !== hostBaseline) {
         throw new Error(`file-drop: Host adapter requires baseline ${hostBaseline}; found ${hostHead}`)
       }
-      if (!forward || reverse) throw new Error('file-drop: Host adapter is unowned or has drifted; refusing adoption')
       return { status: 'absent', receipt }
     }
     if (reverse && !forward) return { status: 'applied', receipt }
@@ -90,6 +91,7 @@ export function managePatch({ checkout, patchPath, mode = 'check' }) {
     const current = inspect()
     if (mode === 'apply') {
       if (current.receipt?.status === 'removing') throw new Error('file-drop: finish the interrupted removal first')
+      if (current.status === 'present-external') return current.status
       const receipt = current.receipt ?? {
         format: 1, patchSha256, hostRoot, hostHead: hostBaseline, status: 'applying',
       }
@@ -101,7 +103,7 @@ export function managePatch({ checkout, patchPath, mode = 'check' }) {
       saveReceipt(receiptPath, { ...receipt, status: 'applied' })
       return 'applied'
     }
-    if (current.receipt === undefined) return 'absent'
+    if (current.receipt === undefined) return current.status
     saveReceipt(receiptPath, { ...current.receipt, status: 'removing' })
     if (current.status === 'applied') git(hostRoot, ['apply', '--reverse', patch])
     if (!accepts(hostRoot, patch, false)) throw new Error('file-drop: removed adapter failed forward verification')
