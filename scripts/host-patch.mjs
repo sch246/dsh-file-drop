@@ -6,6 +6,7 @@ import { dirname, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
 const receiptName = 'dsh-file-drop.patch-state'
+const hostBaseline = 'ddefc45fbc7f8e46dd73185e68295696d1297887'
 
 function git(checkout, args) {
   return execFileSync('git', ['-C', checkout, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim()
@@ -58,12 +59,17 @@ export function managePatch({ checkout, patchPath, mode = 'check' }) {
   const receiptPath = resolve(hostRoot, git(hostRoot, ['rev-parse', '--git-path', receiptName]))
   const inspect = () => {
     const receipt = readReceipt(receiptPath)
-    if (receipt !== undefined && (receipt.patchSha256 !== patchSha256 || receipt.hostRoot !== hostRoot)) {
+    if (receipt !== undefined && (receipt.patchSha256 !== patchSha256
+      || receipt.hostRoot !== hostRoot || receipt.hostHead !== hostBaseline)) {
       throw new Error('file-drop: receipt identifies another patch or Host; refusing ownership transfer')
     }
     const forward = accepts(hostRoot, patch, false)
     const reverse = accepts(hostRoot, patch, true)
     if (receipt === undefined) {
+      const hostHead = git(hostRoot, ['rev-parse', 'HEAD'])
+      if (hostHead !== hostBaseline) {
+        throw new Error(`file-drop: Host adapter requires baseline ${hostBaseline}; found ${hostHead}`)
+      }
       if (!forward || reverse) throw new Error('file-drop: Host adapter is unowned or has drifted; refusing adoption')
       return { status: 'absent', receipt }
     }
@@ -85,7 +91,7 @@ export function managePatch({ checkout, patchPath, mode = 'check' }) {
     if (mode === 'apply') {
       if (current.receipt?.status === 'removing') throw new Error('file-drop: finish the interrupted removal first')
       const receipt = current.receipt ?? {
-        format: 1, patchSha256, hostRoot, hostHead: git(hostRoot, ['rev-parse', 'HEAD']), status: 'applying',
+        format: 1, patchSha256, hostRoot, hostHead: hostBaseline, status: 'applying',
       }
       if (current.status === 'absent') {
         saveReceipt(receiptPath, { ...receipt, status: 'applying' })

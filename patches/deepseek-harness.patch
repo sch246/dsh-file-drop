@@ -589,10 +589,31 @@ index 990f8959c7..912b03fc5a 100644
   * Resolve pending-file card strings from the conversation namespace.
   * @param t - conversation namespace translator.
 diff --git a/packages/client/ui-attachment/tests/composer-attachments.client.spec.tsx b/packages/client/ui-attachment/tests/composer-attachments.client.spec.tsx
-index c0d0920c52..594083dc87 100644
+index c0d0920c52..dbf59abfc4 100644
 --- a/packages/client/ui-attachment/tests/composer-attachments.client.spec.tsx
 +++ b/packages/client/ui-attachment/tests/composer-attachments.client.spec.tsx
-@@ -77,8 +77,6 @@ function fileDraft(id: string, name = `${id}.pdf`): ComposerAttachment {
+@@ -34,8 +34,6 @@ const t = ((key: string, params?: Readonly<Record<string, unknown>>): string =>
+     'image.preview': '原图预览',
+     'image.closePreview': '关闭原图预览',
+     'image.openOriginal': '查看原图',
+-    'attachment.dropBlocked': '当前无法添加文件或图片',
+-    'attachment.dropTitle': '文件或图片拖动到此处即可添加',
+   }
+   if (key === 'file.remove') {
+     const name = params?.name
+@@ -49,11 +47,6 @@ const t = ((key: string, params?: Readonly<Record<string, unknown>>): string =>
+     const name = params?.name
+     return `移除图片 ${typeof name === 'string' ? name : ''}`
+   }
+-  if (key === 'attachment.dropDesc') {
+-    const count = params?.count
+-    const size = params?.size
+-    return `图片限制：最多 ${typeof count === 'number' ? String(count) : ''} 张，每张 ${typeof size === 'string' ? size : ''}`
+-  }
+   return messages[key] ?? key
+ }) as ComposerAttachmentsProps['t']
+ 
+@@ -77,8 +70,6 @@ function fileDraft(id: string, name = `${id}.pdf`): ComposerAttachment {
  function props(overrides: Partial<ComposerAttachmentsOwnerProps> = {}): ComposerAttachmentsProps {
    return {
      attachments: [],
@@ -601,7 +622,7 @@ index c0d0920c52..594083dc87 100644
      onRemoveAttachment: () => {},
      uploads: {},
      onRetryFile: () => {},
-@@ -88,69 +86,12 @@ function props(overrides: Partial<ComposerAttachmentsOwnerProps> = {}): Composer
+@@ -88,72 +79,6 @@ function props(overrides: Partial<ComposerAttachmentsOwnerProps> = {}): Composer
  }
  
  describe('ComposerAttachments', () => {
@@ -632,8 +653,7 @@ index c0d0920c52..594083dc87 100644
 -  })
 -
 -  it('tracks nested file drags and clears an aborted drag', () => {
-+  it('leaves native file drags to the optional drop adapter', () => {
-     const view = render(<ComposerAttachments {...props()} />)
+-    const view = render(<ComposerAttachments {...props()} />)
 -    const dataTransfer = { types: ['Files'], files: [], dropEffect: 'none' }
 -    fireEvent.dragLeave(document.body, {
 -      dataTransfer: { types: ['text/plain'], files: [], dropEffect: 'none' },
@@ -669,13 +689,12 @@ index c0d0920c52..594083dc87 100644
 -    expect(dataTransfer.dropEffect).toBe('none')
 -    fireEvent.drop(document.body, { dataTransfer })
 -    expect(onAddFiles).not.toHaveBeenCalled()
-+    const dataTransfer = { types: ['Files'], files: [attachment('dropped').file], dropEffect: 'none' }
-+    expect(fireEvent.dragEnter(document.body, { dataTransfer })).toBe(true)
-+    expect(fireEvent.dragOver(document.body, { dataTransfer })).toBe(true)
-+    expect(fireEvent.drop(document.body, { dataTransfer })).toBe(true)
-     expect(view.queryByRole('status')).toBeNull()
-   })
- 
+-    expect(view.queryByRole('status')).toBeNull()
+-  })
+-
+   it('routes rail removal and closes previews on Escape or attachment removal', () => {
+     const onRemoveAttachment = vi.fn()
+     const image = attachment('draft-1', 'pixel.png')
 diff --git a/packages/client/ui-attachment/tests/drop-overlay.client.spec.tsx b/packages/client/ui-attachment/tests/drop-overlay.client.spec.tsx
 deleted file mode 100644
 index 8db1bfc0f4..0000000000
@@ -939,7 +958,7 @@ index 319628d266..6c37658c4a 100644
          })}
          {/* One scrollport, one text surface: the contenteditable grows with
 diff --git a/packages/client/ui-conversation/tests/input-bar.client.spec.tsx b/packages/client/ui-conversation/tests/input-bar.client.spec.tsx
-index 6d3f4dfc88..4a36024553 100644
+index 6d3f4dfc88..5bb50c91df 100644
 --- a/packages/client/ui-conversation/tests/input-bar.client.spec.tsx
 +++ b/packages/client/ui-conversation/tests/input-bar.client.spec.tsx
 @@ -26,7 +26,7 @@ import type { SubmitOutcome } from '../src/client/contract/input.ts'
@@ -964,23 +983,7 @@ index 6d3f4dfc88..4a36024553 100644
  function attachmentOwner(slotCalls: readonly { key: string; owner: unknown }[]): ComposerAttachmentsOwnerProps {
    for (let i = slotCalls.length - 1; i >= 0; i -= 1) {
      const call = slotCalls[i]
-@@ -331,6 +337,15 @@ describe('composer placeholder visibility', () => {
- })
- 
- describe('image draft rail', () => {
-+  it('forwards the Conversation region identity only to the optional drop adapter', () => {
-+    const result = bench()
-+    result.view.rerender(<InputBar {...result.props} dropRegionId="conversation-region" />)
-+    expect(fileDropOwner(result.slotCalls).dropRegionId).toBe('conversation-region')
-+    expect(attachmentOwner(result.slotCalls)).not.toHaveProperty('onAddFiles')
-+    result.view.rerender(<InputBar {...result.props} />)
-+    expect(fileDropOwner(result.slotCalls).dropRegionId).toBeUndefined()
-+  })
-+
-   it('collects clipboard files while preserving text from a mixed paste', async () => {
-     const addFiles = vi.fn(() => null)
-     const { textarea, shell } = bench({ addFiles })
-@@ -360,7 +375,7 @@ describe('image draft rail', () => {
+@@ -360,7 +366,7 @@ describe('image draft rail', () => {
      }
      const png = (bytes: number, name: string) => new File([new ArrayBuffer(bytes)], name, { type: 'image/png' })
      const intake = (result: ReturnType<typeof bench>, files: File[]) => {
@@ -989,7 +992,7 @@ index 6d3f4dfc88..4a36024553 100644
      }
      // Count: three at once over a two-image limit → the whole batch refused.
      const overCount = bench({ addFiles: vi.fn(() => null), imageLimits: limits })
-@@ -408,12 +423,12 @@ describe('image draft rail', () => {
+@@ -408,12 +414,12 @@ describe('image draft rail', () => {
        new File([new ArrayBuffer(64)], 'a.pdf', { type: 'application/pdf' }),
        new File([new ArrayBuffer(64)], 'b.pdf', { type: 'application/pdf' }),
      ]
@@ -1004,7 +1007,7 @@ index 6d3f4dfc88..4a36024553 100644
      const result = bench({
        addFiles: vi.fn(() => null),
        imageLimits: {
-@@ -425,7 +440,10 @@ describe('image draft rail', () => {
+@@ -425,7 +431,10 @@ describe('image draft rail', () => {
          mediaTypes: ['image/png'] as const,
        },
      })
@@ -1016,7 +1019,7 @@ index 6d3f4dfc88..4a36024553 100644
    })
  
    it('announces server attachment rejections as product copy, other codes as developer text', () => {
-@@ -456,9 +474,9 @@ describe('image draft rail', () => {
+@@ -456,9 +465,9 @@ describe('image draft rail', () => {
      expect(other.view.getByRole('alert').textContent).toContain('boom (gateway/internal)')
    })
  
@@ -1028,7 +1031,7 @@ index 6d3f4dfc88..4a36024553 100644
    })
  
    it('sends an image-only draft and exposes removal through the attachment slot', async () => {
-@@ -527,11 +545,11 @@ describe('image draft rail', () => {
+@@ -527,11 +536,11 @@ describe('image draft rail', () => {
      }
    })
  
@@ -1042,7 +1045,7 @@ index 6d3f4dfc88..4a36024553 100644
          new File([Uint8Array.of(1)], 'x.png', { type: 'image/png' }),
        ])
      })
-@@ -968,7 +986,7 @@ describe('running and lock semantics', () => {
+@@ -968,7 +977,7 @@ describe('running and lock semantics', () => {
      expect(interruptButton).not.toBeNull()
      expect(textarea.getAttribute('aria-disabled')).not.toBe('true')
      expect(view.container.querySelector<HTMLInputElement>('input[type="file"]')?.disabled).toBe(true)
@@ -1051,7 +1054,7 @@ index 6d3f4dfc88..4a36024553 100644
      const click = vi.spyOn(HTMLInputElement.prototype, 'click')
      onTestFinished(() => { click.mockRestore() })
      expect(shell.canPickFiles()).toBe(false)
-@@ -1009,7 +1027,7 @@ describe('running and lock semantics', () => {
+@@ -1009,7 +1018,7 @@ describe('running and lock semantics', () => {
      const added = vi.fn(() => null)
      const { view, slotCalls, shell } = bench({ ...projection, addFiles: added })
      expect(view.container.querySelector<HTMLInputElement>('input[type="file"]')?.disabled).toBe(false)
@@ -1060,7 +1063,7 @@ index 6d3f4dfc88..4a36024553 100644
      // The menu's File row opens the hidden input through the bound picker.
      const click = vi.spyOn(HTMLInputElement.prototype, 'click')
      onTestFinished(() => { click.mockRestore() })
-@@ -1608,7 +1626,7 @@ describe('command launcher chrome and control seats', () => {
+@@ -1608,7 +1617,7 @@ describe('command launcher chrome and control seats', () => {
      // Every seat dispatched, nothing rendered (render passes may repeat; the
      // seat set is the contract).
      expect([...new Set(slotCalls.map(c => c.key))]).toEqual([
@@ -1069,7 +1072,7 @@ index 6d3f4dfc88..4a36024553 100644
        'conversation.input.permission', 'conversation.input.plan', 'conversation.input.left',
        'conversation.input.right', 'conversation.input.model',
        'conversation.composer.dock',
-@@ -1657,12 +1675,12 @@ describe('command launcher chrome and control seats', () => {
+@@ -1657,12 +1666,12 @@ describe('command launcher chrome and control seats', () => {
      ])
      const controls = slotCalls.filter(call => controlKeys.has(call.key))
      expect(controls.every(c => (c.owner as { locked: boolean }).locked)).toBe(true)

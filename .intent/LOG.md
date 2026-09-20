@@ -1,5 +1,15 @@
 # Execution log
 
+## 2026-09-20 — Bound the 0.1.6 adapter to its official baseline
+
+Review confirmed that the 0.1.6 runtime path already implements the intended responsibility split: Conversation owns `onAddFiles`, image admission, generic-file upload scheduling, the draft rail and previews; the plugin owns native `Files` dispatch, deepest connected-region selection and the Chat hover adapter. The router ignores text and internal-tab transfers because neither advertises the native `Files` type, and a matched rejecting child remains the selected region instead of falling back to an ancestor.
+
+The Host patch is an exact realization for `ddefc45fbc7f8e46dd73185e68295696d1297887`. A new receipt may be created only at that HEAD, and every retained receipt must name that baseline. Setup checks this binding before inspecting or changing a profile. Two adapter-specific Host tests added by the reconstruction were removed; existing intake tests were only redirected to the optional seat, and no plugin behavior suite was added.
+
+The final Host candidate is `0d8e41190c` (`c3a024aece` adapter plus the test-only cleanup). The recorded patch is byte-identical to `git diff --binary ddefc45fbc..0d8e41190c`; its reverse check passes against that candidate. A temporary detached `ddefc45fbc` worktree completed receipt check, apply, applied check, exact-baseline receipt inspection, remove and absent check with a clean final tree. A non-baseline setup attempt was rejected before it created any private-Home content.
+
+Direct TypeScript checks passed for Host Conversation and Attachment and for both plugin compiler faces. The focused Host adapter build rebuilt those two packages, regenerated the slot catalog, and rebuilt the Client runner; the plugin build emitted all declared artifacts. An inline jsdom router smoke passed deepest rejecting-child ownership, accepted intake, outside-region non-intake, text and internal-tab preservation, and listener disposal. No Vitest suite, documentation aggregate, profile transaction, service process or live path was run or changed.
+
 ## 2026-09-19 — Reconstructed for Harness 0.1.6
 
 The isolated Host candidate `/root/worktrees/dsh-harness-file-drop-016` starts at `ddefc45f` (`0.1.6-alpha.2`); the plugin candidate is `/root/worktrees/dsh-file-drop-016`. Conversation already owns mixed-file intake, image admission and generic-file uploads. Its optional `conversation.input.fileDrop` seat passes `onAddFiles`, localized invitation text and an occurrence-local DOM id to this plugin. The adapter registers the supplied callback through the current slot injection API. Attachment presentation retains the mixed rail and original-image preview; its document listeners, hover state, overlay and obsolete drop tests are removed from the Host adapter.

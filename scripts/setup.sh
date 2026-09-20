@@ -5,6 +5,7 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 case "${1:---check}" in
   --check) bash "$ROOT/scripts/inspect.sh" ;;
   --install)
+    node "$ROOT/scripts/host-patch.mjs" --check
     node "$ROOT/scripts/profile-state.mjs" --check
     node "$ROOT/scripts/host-patch.mjs" --apply
     bash "$ROOT/scripts/build-host-adapter.sh"
