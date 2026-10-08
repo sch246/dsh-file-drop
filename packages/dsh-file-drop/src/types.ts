@@ -13,7 +13,8 @@ export interface FileDropRegion {
   readonly element: HTMLElement
   readonly canAccept: () => boolean
   readonly onHover: (state: FileDropHoverState) => void
-  readonly onDrop: (files: readonly File[]) => void | Promise<void>
+  /** Directory members identified by the browser entry API accompany the same File objects. */
+  readonly onDrop: (files: readonly File[], directories?: ReadonlySet<File>) => void | Promise<void>
   /** Receives callback failures; absent handlers report through the browser console. */
   readonly onError?: (error: unknown) => void
 }

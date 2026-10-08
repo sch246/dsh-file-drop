@@ -114,9 +114,17 @@ export class FileDropRouter implements IFileDrop {
     const region = this.#active
     const accepted = this.#accepted
     const files = [...transfer.files]
+    const directories = new Set<File>()
+    let fileIndex = 0
+    for (const item of transfer.items) {
+      if (item.kind !== 'file') continue
+      const file = files[fileIndex++]
+      if (file !== undefined && typeof item.webkitGetAsEntry === 'function'
+        && item.webkitGetAsEntry()?.isDirectory === true) directories.add(file)
+    }
     this.#reset()
     if (region === undefined || !accepted || files.length === 0) return
-    try { void Promise.resolve(region.onDrop(files)).catch(error => this.#report(region, error)) }
+    try { void Promise.resolve(region.onDrop(files, directories)).catch(error => this.#report(region, error)) }
     catch (error) { this.#report(region, error) }
   }
 

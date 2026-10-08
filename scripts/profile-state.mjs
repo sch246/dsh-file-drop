@@ -1,11 +1,12 @@
 /** Inspect exact profile ownership and use the Harness transaction for explicit add/remove requests. */
-import { existsSync, lstatSync, readFileSync, realpathSync, unlinkSync } from 'node:fs'
-import { join, resolve } from 'node:path'
+import { existsSync, lstatSync, readFileSync, realpathSync } from 'node:fs'
+import { isAbsolute, join, resolve } from 'node:path'
 import { createRequire } from 'node:module'
 import { execFileSync } from 'node:child_process'
 
 const { DSH_CHECKOUT: checkout, DSH_HOME: home, DSH_PROFILE: profile } = process.env
 if (!checkout || !home || !profile) throw new Error('file-drop: set DSH_CHECKOUT, DSH_HOME and DSH_PROFILE explicitly')
+if (!isAbsolute(checkout) || !isAbsolute(home) || !/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(profile)) throw new Error('file-drop: use absolute checkout/home and a profile name')
 const mode = process.argv[2] ?? '--check'
 if (!['--check', '--install', '--remove'].includes(mode)) throw new Error('file-drop: unknown profile operation')
 const name = '@dsh-external/dsh-file-drop'
@@ -16,7 +17,7 @@ const installedPath = join(directory, 'node_modules', name)
 const require = createRequire(join(checkout, 'apps/cli/package.json'))
 const { load, DEFAULT_SCHEMA, Type } = require('js-yaml')
 const schema = DEFAULT_SCHEMA.extend([new Type('tag:yaml.org,2002:js', { kind: 'scalar', construct: value => value })])
-const cli = (...args) => execFileSync(process.execPath, ['--import', 'tsx/esm', 'apps/cli/src/bin.ts', ...args], {
+const cli = (...args) => execFileSync(process.execPath, ['apps/cli/lib/bin.js', ...args], {
   cwd: checkout, env: process.env, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 8 * 1024 * 1024,
 })
 function inspect() {
@@ -58,9 +59,6 @@ if (mode === '--remove' && current.present) {
     }
   }
   cli('plugin', '--profile', profile, 'remove', name)
-  // Some package managers retain local links after the dependency transaction.
-  const residue = lstatSync(installedPath, { throwIfNoEntry: false })
-  if (residue?.isSymbolicLink() && realpathSync(installedPath) === target) unlinkSync(installedPath)
 }
 const result = mode === '--check' ? current : inspect()
 if (mode === '--install' && !result.present || mode === '--remove' && result.present) throw new Error('file-drop: profile transaction did not settle')

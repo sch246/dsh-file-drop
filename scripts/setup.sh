@@ -6,8 +6,6 @@ case "${1:---check}" in
   --check) bash "$ROOT/scripts/inspect.sh" ;;
   --install)
     node "$ROOT/scripts/profile-state.mjs" --check
-    node "$ROOT/scripts/host-patch.mjs" --apply
-    bash "$ROOT/scripts/build-host-adapter.sh"
     bash "$ROOT/scripts/build.sh"
     node "$ROOT/scripts/profile-state.mjs" --install
     bash "$ROOT/scripts/inspect.sh"
