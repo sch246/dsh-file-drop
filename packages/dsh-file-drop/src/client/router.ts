@@ -77,7 +77,10 @@ export class FileDropRouter implements IFileDrop {
   }
 
   #files(event: DragEvent): DataTransfer | null {
-    return event.dataTransfer?.types.includes('Files') === true ? event.dataTransfer : null
+    const types = event.dataTransfer?.types
+    if (types === undefined || !types.includes('Files')) return null
+    if (types.includes('application/x-dsh-file') || types.includes('application/x-dsh-file-drag')) return null
+    return event.dataTransfer
   }
 
   #route(event: DragEvent): DataTransfer | null {

@@ -37,6 +37,9 @@
       "inject": []
     }
   },
+  "engines": {
+    "dsh": ">=0.2.1-alpha.1 <0.3.0"
+  },
   "peerDependencies": {
     "@deepseek-ai/cordis": ">=4.0.0-rc <5",
     "@deepseek-ai/dsh-client-ui-conversation": ">=0.2.1-alpha.1 <0.3.0",
